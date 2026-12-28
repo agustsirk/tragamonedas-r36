@@ -206,6 +206,20 @@ case "${1:-start}" in
     start)
         if [ "$START_MODE" = "wifi" ]; then
             start_wifi_mode
+        elif [ "$START_MODE" = "auto" ]; then
+            # Si ya hay una IP Wi-Fi activa, consérvala para que todas las R36 se vean entre sí
+            iface="$(detect_wifi_iface)"
+            cur_ip="$(get_iface_ip "$iface")"
+            [ -z "$cur_ip" ] && cur_ip="$(get_any_ip)"
+            if [ -n "$cur_ip" ] && [ "$cur_ip" != "127.0.0.1" ]; then
+                ssid=""
+                if command -v nmcli >/dev/null 2>&1; then
+                    ssid=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+                fi
+                write_netinfo "wifi" "$ssid" "" "$cur_ip" "Wi-Fi multi-consola"
+            else
+                start_hotspot
+            fi
         else
             start_hotspot
         fi

@@ -1,7 +1,10 @@
 """
-Royal Ultra Slots — Modern 5-Reel x 3-Row, 20-Payline Casino Slot Engine
-Includes full Master Control (Panel Maestro): queued outcomes, live RTP tuning,
-credits/jackpot management, button locking, custom banners, stats & persistence.
+Royal Ultra 2027 — Modern 5-Reel x 3-Row, 20-Payline Slot Engine (MXN Peso Edition)
+- Exact 30% default win probability (adjustable 0-100% from Phone Master Panel)
+- Strict $1,000 MXN hard cap (credits & prizes NEVER exceed $1,000)
+- Always-Auto betting loop toggled cleanly with 1 button [A]
+- Full Master Control: forced outcome queue, Vaciar ($0) / Aumentar credits,
+  button lock, custom banners, stats & console name for multi-console switching.
 """
 import json
 import os
@@ -10,17 +13,19 @@ import threading
 import time
 from collections import deque
 
+MAX_CREDITS = 1000  # Tope estricto: NUNCA más de $1,000 pesos
+
 SYMBOLS = [
-    "777",       # 0 - Grand Jackpot
-    "WILD",      # 1 - Substitutes all except SCATTER
-    "SCATTER",   # 2 - Free Spins Bonus anywhere
-    "DIAMOND",   # 3 - High
-    "CROWN",     # 4 - High
-    "BELL",      # 5 - Mid
-    "BAR",       # 6 - Mid
-    "HORSESHOE", # 7 - Mid-Low
-    "CLOVER",    # 8 - Low
-    "CHERRY",    # 9 - Low (pays from 2x)
+    "777",       # 0 - Jackpot 2027
+    "WILD",      # 1 - Fuegos Wild (substitutes all except SCATTER)
+    "SCATTER",   # 2 - Reloj 12:00 Bonus (Free Spins anywhere)
+    "DIAMOND",   # 3 - Champaña
+    "CROWN",     # 4 - Corona 2027
+    "BELL",      # 5 - Campanadas
+    "BAR",       # 6 - VIP 26->27
+    "HORSESHOE", # 7 - 12 Uvas
+    "CLOVER",    # 8 - Trébol 2027
+    "CHERRY",    # 9 - Gorro Fiesta (pays from 2x)
 ]
 
 SYMBOL_LABELS = {
@@ -49,20 +54,19 @@ SYMBOL_EMOJI = {
     "CHERRY": "🥳",
 }
 
-# Payout multipliers per line bet: {symbol: {count: multiplier}}
+# Payout multipliers per line bet (balanced for $1,000 MXN hard cap)
 PAYTABLE = {
-    "777":       {3: 50, 4: 250, 5: 1500},
-    "WILD":      {3: 40, 4: 180, 5: 800},
-    "DIAMOND":   {3: 25, 4: 100, 5: 400},
-    "CROWN":     {3: 20, 4: 80,  5: 300},
-    "BELL":      {3: 15, 4: 55,  5: 200},
-    "BAR":       {3: 12, 4: 45,  5: 160},
-    "HORSESHOE": {3: 10, 4: 35,  5: 120},
-    "CLOVER":    {3: 6,  4: 22,  5: 80},
-    "CHERRY":    {2: 2,  3: 5,   4: 18,  5: 60},
+    "777":       {3: 30, 4: 120, 5: 1000},
+    "WILD":      {3: 25, 4: 90,  5: 400},
+    "DIAMOND":   {3: 18, 4: 60,  5: 250},
+    "CROWN":     {3: 15, 4: 50,  5: 200},
+    "BELL":      {3: 12, 4: 40,  5: 150},
+    "BAR":       {3: 10, 4: 32,  5: 120},
+    "HORSESHOE": {3: 8,  4: 25,  5: 90},
+    "CLOVER":    {3: 5,  4: 16,  5: 60},
+    "CHERRY":    {2: 2,  3: 4,   4: 12, 5: 45},
 }
 
-# 20 Modern Casino Paylines (row index 0=top, 1=mid, 2=bot for reels 0..4)
 PAYLINES = [
     (1, 1, 1, 1, 1),  # 1
     (0, 0, 0, 0, 0),  # 2
@@ -93,7 +97,7 @@ PAYLINE_COLORS = [
     (215, 255, 85),  (95, 235, 185),  (255, 125, 85),  (155, 145, 255), (255, 210, 130),
 ]
 
-BET_STEPS = [1, 2, 5, 10, 20, 50, 100]
+BET_STEPS = [1, 2, 5, 10, 20, 50]
 LINE_STEPS = [1, 5, 10, 15, 20]
 
 BASE_WEIGHTS = {
@@ -110,31 +114,27 @@ BASE_WEIGHTS = {
 }
 
 OUTCOME_LABELS = {
-    "loss": "Perder (0 premio)",
+    "loss": "Perder ($0)",
     "small_win": "Premio Chico",
     "big_win": "Big Win",
     "mega_win": "Mega Win",
-    "jackpot": "GRAND JACKPOT (777)",
-    "free_spins": "Giros Gratis (3× Bonus)",
+    "jackpot": "JACKPOT $1,000 (2027)",
+    "free_spins": "12 Campanadas (Gratis)",
     "near_miss": "Casi-Jackpot (Susto)",
 }
 
 
 def evaluate_grid(grid, active_lines: int, bet_per_line: int, jackpot_pool: int, multiplier: int = 1):
-    """
-    Evaluate a 5x3 grid (grid[col][row], col 0..4, row 0..2).
-    Returns dict: {total_win, line_wins, scatter_count, scatter_positions,
-                   free_spins_awarded, is_jackpot, tier}
-    """
+    """Evaluate a 5x3 grid with hard $1,000 cap on prizes."""
     line_wins = []
     total_win = 0
     is_jackpot = False
+    jp_cap = min(MAX_CREDITS, max(100, jackpot_pool))
 
     for line_idx in range(active_lines):
         pattern = PAYLINES[line_idx]
         syms = [grid[c][pattern[c]] for c in range(5)]
 
-        # Determine target symbol (first non-WILD symbol along left-to-right run)
         target = None
         for s in syms:
             if s == "SCATTER":
@@ -144,7 +144,6 @@ def evaluate_grid(grid, active_lines: int, bet_per_line: int, jackpot_pool: int,
                 break
 
         if target is None:
-            # All wilds (or wilds followed by scatter)
             wild_run = 0
             for s in syms:
                 if s == "WILD":
@@ -152,8 +151,7 @@ def evaluate_grid(grid, active_lines: int, bet_per_line: int, jackpot_pool: int,
                 else:
                     break
             if wild_run >= 3:
-                mult = PAYTABLE["WILD"][wild_run]
-                payout = mult * bet_per_line * multiplier
+                payout = min(MAX_CREDITS, PAYTABLE["WILD"][wild_run] * bet_per_line * multiplier)
                 line_wins.append({
                     "line": line_idx + 1,
                     "symbol": "WILD",
@@ -164,7 +162,6 @@ def evaluate_grid(grid, active_lines: int, bet_per_line: int, jackpot_pool: int,
                 total_win += payout
             continue
 
-        # Count matching run (target or WILD)
         count = 0
         for s in syms:
             if s == target or s == "WILD":
@@ -172,7 +169,6 @@ def evaluate_grid(grid, active_lines: int, bet_per_line: int, jackpot_pool: int,
             else:
                 break
 
-        # Also check pure-WILD prefix in case pure wild pays MORE than target
         wild_run = 0
         for s in syms:
             if s == "WILD":
@@ -180,19 +176,17 @@ def evaluate_grid(grid, active_lines: int, bet_per_line: int, jackpot_pool: int,
             else:
                 break
 
-        best_sym = None
-        best_count = 0
-        best_payout = 0
-
+        best_sym, best_count, best_payout = None, 0, 0
         if target in PAYTABLE and count in PAYTABLE[target]:
             p = PAYTABLE[target][count] * bet_per_line * multiplier
             if target == "777" and count == 5:
-                p = max(p, jackpot_pool)
+                p = jp_cap
                 is_jackpot = True
+            p = min(MAX_CREDITS, p)
             best_sym, best_count, best_payout = target, count, p
 
         if wild_run in PAYTABLE["WILD"]:
-            wp = PAYTABLE["WILD"][wild_run] * bet_per_line * multiplier
+            wp = min(MAX_CREDITS, PAYTABLE["WILD"][wild_run] * bet_per_line * multiplier)
             if wp > best_payout:
                 best_sym, best_count, best_payout = "WILD", wild_run, wp
                 is_jackpot = False
@@ -207,35 +201,33 @@ def evaluate_grid(grid, active_lines: int, bet_per_line: int, jackpot_pool: int,
             })
             total_win += best_payout
 
-    # Scatter evaluation anywhere on grid
-    scatter_pos = []
-    for c in range(5):
-        for r in range(3):
-            if grid[c][r] == "SCATTER":
-                scatter_pos.append((c, r))
+    # Scatter evaluation
+    scatter_pos = [(c, r) for c in range(5) for r in range(3) if grid[c][r] == "SCATTER"]
     sc = len(scatter_pos)
     total_bet = active_lines * bet_per_line
     free_spins_awarded = 0
     scatter_payout = 0
     if sc >= 3:
         if sc == 3:
-            scatter_payout = total_bet * 2 * multiplier
-            free_spins_awarded = 10
+            scatter_payout = min(MAX_CREDITS, total_bet * 2 * multiplier)
+            free_spins_awarded = 5
         elif sc == 4:
-            scatter_payout = total_bet * 10 * multiplier
-            free_spins_awarded = 15
+            scatter_payout = min(MAX_CREDITS, total_bet * 5 * multiplier)
+            free_spins_awarded = 8
         else:
-            scatter_payout = total_bet * 40 * multiplier
-            free_spins_awarded = 20
+            scatter_payout = min(MAX_CREDITS, total_bet * 15 * multiplier)
+            free_spins_awarded = 10
         total_win += scatter_payout
 
-    # Classify win tier
+    # Strict $1,000 hard cap on single-spin win
+    total_win = min(MAX_CREDITS, total_win)
+
     ratio = total_win / max(1, total_bet)
-    if is_jackpot:
+    if is_jackpot or total_win >= MAX_CREDITS:
         tier = "jackpot"
-    elif ratio >= 22:
+    elif ratio >= 18:
         tier = "mega"
-    elif ratio >= 7:
+    elif ratio >= 6:
         tier = "big"
     elif total_win > 0:
         tier = "small"
@@ -261,20 +253,19 @@ class SlotEngine:
         self.version = 1
         self.event_cond = threading.Condition()
 
-        # Player & machine state
-        self.credits = 1000
-        self.bet_idx = 2          # 5 per line -> 100 total bet on 20 lines
-        self.lines_idx = 4        # 20 lines
-        self.jackpot_pool = 25000
-        self.jackpot_base = 25000
+        # Player & machine state (capped strictly at $1,000 MXN!)
+        self.credits = 200
+        self.bet_idx = 0          # $1 per line
+        self.lines_idx = 2        # 10 lines -> $10 total bet per spin
+        self.jackpot_pool = MAX_CREDITS
+        self.jackpot_base = MAX_CREDITS
         self.free_spins = 0
         self.free_spin_mult = 2
-        self.auto_spin = False
+        self.auto_spin = False    # Always-auto loop controlled by [A] (start/stop)
         self.last_win = 0
         self.last_result = None
         self.is_spinning = False
 
-        # Current 5x3 visible grid (5 cols x 3 rows)
         self.grid = [
             ["CHERRY", "777", "DIAMOND"],
             ["CROWN", "WILD", "BELL"],
@@ -284,33 +275,31 @@ class SlotEngine:
         ]
 
         # Master Control (Panel Maestro)
-        self.rtp_target = 96              # 10..180%
-        self.forced_queue = []            # list of outcome keys
-        self.buttons_locked = False       # lock physical handheld controls
-        self.one_button_mode = True       # Solo con 1 botón (A) en consola por defecto
-        self.custom_banner = ""           # custom message shown on R36 Ultra
+        self.win_prob = 30                # EXACT 30% default win probability (0..100%)
+        self.forced_queue = []
+        self.buttons_locked = False
+        self.one_button_mode = True       # Always 1-button auto mode by default
+        self.console_name = ""            # Custom label (e.g. "R36 #1") for multi-console switcher
+        self.custom_banner = ""
         self.custom_banner_until = 0.0
-        self.master_pin = ""              # optional 4-digit PIN (empty = no PIN)
+        self.master_pin = ""
         self.muted = False
         self.volume = 0.85
         self.show_qr_overlay = False
         self.network_info = {
-            "mode": "hotspot",
-            "ssid": "R36-SLOTS",
-            "password": "77777777",
+            "mode": "wifi",
+            "ssid": "",
+            "password": "",
             "ip": "10.42.0.1",
             "port": 8080,
             "url": "http://10.42.0.1:8080",
             "status": "Iniciando...",
         }
 
-        # Telemetry & spin history
         self.total_spins = 0
         self.total_wagered = 0
         self.total_paid = 0
         self.history = deque(maxlen=40)
-
-        # Pending commands for the main loop to execute (spin, celebrate, switch_net, etc.)
         self.command_queue = deque()
 
         self._load_state()
@@ -338,13 +327,14 @@ class SlotEngine:
         try:
             with open(self.state_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            self.credits = max(0, int(data.get("credits", self.credits)))
+            self.credits = max(0, min(MAX_CREDITS, int(data.get("credits", self.credits))))
             self.bet_idx = max(0, min(len(BET_STEPS) - 1, int(data.get("bet_idx", self.bet_idx))))
             self.lines_idx = max(0, min(len(LINE_STEPS) - 1, int(data.get("lines_idx", self.lines_idx))))
-            self.jackpot_pool = max(1000, int(data.get("jackpot_pool", self.jackpot_pool)))
-            self.rtp_target = max(10, min(180, int(data.get("rtp_target", self.rtp_target))))
+            self.jackpot_pool = MAX_CREDITS
+            self.win_prob = max(0, min(100, int(data.get("win_prob", 30))))
             self.free_spins = max(0, int(data.get("free_spins", 0)))
             self.master_pin = str(data.get("master_pin", ""))
+            self.console_name = str(data.get("console_name", ""))[:20]
             self.total_spins = int(data.get("total_spins", 0))
             self.total_wagered = int(data.get("total_wagered", 0))
             self.total_paid = int(data.get("total_paid", 0))
@@ -360,10 +350,11 @@ class SlotEngine:
                 "credits": self.credits,
                 "bet_idx": self.bet_idx,
                 "lines_idx": self.lines_idx,
-                "jackpot_pool": self.jackpot_pool,
-                "rtp_target": self.rtp_target,
+                "jackpot_pool": MAX_CREDITS,
+                "win_prob": self.win_prob,
                 "free_spins": self.free_spins,
                 "master_pin": self.master_pin,
+                "console_name": self.console_name,
                 "total_spins": self.total_spins,
                 "total_wagered": self.total_wagered,
                 "total_paid": self.total_paid,
@@ -379,21 +370,19 @@ class SlotEngine:
         except Exception:
             pass
 
-    def _random_grid(self, rtp_bias: float = 1.0):
-        """Generate a random 5x3 grid with weights adjusted by rtp_bias."""
+    def _random_grid(self, high_bias: float = 1.0):
         syms = list(BASE_WEIGHTS.keys())
         weights = []
         for s in syms:
             w = BASE_WEIGHTS[s]
             if s in ("777", "WILD", "SCATTER", "DIAMOND", "CROWN"):
-                w = max(1.0, w * (0.55 + 0.55 * rtp_bias))
+                w = max(1.0, w * high_bias)
             weights.append(w)
         grid = []
-        for c in range(5):
+        for _ in range(5):
             col = []
-            # Max 1 scatter per reel like real modern slots
             has_scatter = False
-            for r in range(3):
+            for _ in range(3):
                 pick = random.choices(syms, weights=weights, k=1)[0]
                 if pick == "SCATTER":
                     if has_scatter:
@@ -405,16 +394,12 @@ class SlotEngine:
         return grid
 
     def _craft_forced_grid(self, mode: str, active_lines: int, bet_per_line: int, mult: int):
-        """Construct an authentic-looking 5x3 grid matching the requested Master Control outcome."""
-        total_bet = active_lines * bet_per_line
-
         if mode == "loss":
             for _ in range(120):
-                g = self._random_grid(0.6)
-                ev = evaluate_grid(g, active_lines, bet_per_line, self.jackpot_pool, mult)
+                g = self._random_grid(0.75)
+                ev = evaluate_grid(g, active_lines, bet_per_line, MAX_CREDITS, mult)
                 if ev["total_win"] == 0 and ev["scatter_count"] < 3:
                     return g
-            # Deterministic fallback losing grid (distinct non-cherry symbols on col 0 vs col 1)
             return [
                 ["CLOVER", "BELL", "DIAMOND"],
                 ["BAR", "HORSESHOE", "CROWN"],
@@ -424,23 +409,18 @@ class SlotEngine:
             ]
 
         if mode == "near_miss":
-            # Thrilling near-miss: 2x 777 on reels 1-2 + 2x SCATTER on reels 1 & 3 (triggers tension!)
-            # + 777 visible off-center on reels 4-5, verified zero win across all 20 paylines!
-            g = [
+            return [
                 ["SCATTER", "777", "BAR"],
                 ["BELL", "777", "CLOVER"],
                 ["CROWN", "HORSESHOE", "SCATTER"],
                 ["DIAMOND", "BELL", "777"],
                 ["777", "BAR", "DIAMOND"],
             ]
-            return g
 
         if mode == "jackpot":
-            # 5x 777 right across center payline 1!
             g = self._random_grid(0.8)
             for c in range(5):
                 g[c][1] = "777"
-                # Avoid accidental 3rd scatter distracting from jackpot
                 if g[c][0] == "SCATTER":
                     g[c][0] = "DIAMOND"
                 if g[c][2] == "SCATTER":
@@ -448,7 +428,6 @@ class SlotEngine:
             return g
 
         if mode == "free_spins":
-            # 3x SCATTER on reels 0, 2, 4 (triggers anticipation on reel 5!)
             g = self._random_grid(0.85)
             for c in range(5):
                 for r in range(3):
@@ -460,20 +439,18 @@ class SlotEngine:
             return g
 
         if mode == "small_win":
-            # Try to land a nice small win (1.2x - 4x total bet)
             g = self._craft_forced_grid("loss", active_lines, bet_per_line, mult)
             line_idx = random.randint(0, min(active_lines - 1, 4))
             pat = PAYLINES[line_idx]
-            sym = random.choice(["BAR", "BELL", "HORSESHOE", "CROWN"])
-            count = 3 if active_lines <= 10 else 4
+            sym = random.choice(["CHERRY", "CLOVER", "HORSESHOE", "BAR", "BELL"])
+            count = 3
             for c in range(count):
                 g[c][pat[c]] = sym
             return g
 
         if mode == "big_win":
-            # Target ~8x - 18x total bet
             g = self._craft_forced_grid("loss", active_lines, bet_per_line, mult)
-            sym = random.choice(["DIAMOND", "CROWN", "777"])
+            sym = random.choice(["DIAMOND", "CROWN", "BELL"])
             pat1 = PAYLINES[0]
             for c in range(4):
                 g[c][pat1[c]] = sym if c != 2 else "WILD"
@@ -484,60 +461,42 @@ class SlotEngine:
             return g
 
         if mode == "mega_win":
-            # Target ~25x - 65x total bet (5 of a kind DIAMOND/CROWN/WILD on multiple lines)
             g = self._craft_forced_grid("loss", active_lines, bet_per_line, mult)
             sym = random.choice(["DIAMOND", "CROWN"])
             for c in range(5):
                 g[c][1] = "WILD" if c in (1, 3) else sym
-            if active_lines >= 5:
-                for c in range(5):
-                    g[c][0] = "WILD" if c in (1, 2) else "BELL"
             return g
 
         return self._random_grid(1.0)
 
     def _generate_natural_grid(self, active_lines: int, bet_per_line: int, mult: int):
-        """Generate a natural random grid modulated by rtp_target (10..180%)."""
-        rtp = self.rtp_target
-        bias = rtp / 96.0
-        # Target win probability scales smoothly with RTP
-        # At 96% RTP ~34% hit frequency; at 20% ~10%; at 170% ~65%
-        hit_prob = max(0.06, min(0.78, 0.34 * (rtp / 96.0)))
-        want_win = random.random() < hit_prob
-
-        best_g = None
-        for _ in range(18):
-            g = self._random_grid(bias)
-            ev = evaluate_grid(g, active_lines, bet_per_line, self.jackpot_pool, mult)
-            if want_win:
-                if ev["total_win"] > 0:
-                    # At very low RTP, cap runaway natural big wins slightly
-                    if rtp < 55 and ev["tier"] in ("mega", "jackpot") and random.random() < 0.7:
-                        continue
-                    return g
-                best_g = g
-            else:
-                if ev["total_win"] == 0:
-                    return g
-                best_g = g
-
-        # If high RTP wanted a win and random draws didn't hit, nudge a natural win
-        if want_win and rtp >= 115:
-            roll = random.random()
-            if rtp >= 150 and roll < 0.12:
-                return self._craft_forced_grid("big_win", active_lines, bet_per_line, mult)
-            if roll < 0.08:
-                return self._craft_forced_grid("free_spins", active_lines, bet_per_line, mult)
-            return self._craft_forced_grid("small_win", active_lines, bet_per_line, mult)
-        if not want_win and rtp <= 60:
+        """
+        Exact win_prob% (default 30%) chance of winning on every natural spin!
+        - If losing roll (70% default): guaranteed 0-win natural grid.
+        - If winning roll (30% default): natural winning grid (mostly small/medium, rare big/bonus).
+        """
+        want_win = (random.random() * 100.0) < float(self.win_prob)
+        if not want_win:
             return self._craft_forced_grid("loss", active_lines, bet_per_line, mult)
-        return best_g or self._random_grid(bias)
+
+        # Try natural random draws for authentic variety
+        for _ in range(28):
+            g = self._random_grid(0.95)
+            ev = evaluate_grid(g, active_lines, bet_per_line, MAX_CREDITS, mult)
+            if ev["total_win"] > 0:
+                return g
+
+        # Guaranteed natural-feeling win fallback (weighted: 78% small, 16% big, 5% free_spins, 1% mega)
+        r = random.random()
+        if r < 0.78:
+            return self._craft_forced_grid("small_win", active_lines, bet_per_line, mult)
+        if r < 0.94:
+            return self._craft_forced_grid("big_win", active_lines, bet_per_line, mult)
+        if r < 0.99:
+            return self._craft_forced_grid("free_spins", active_lines, bet_per_line, mult)
+        return self._craft_forced_grid("mega_win", active_lines, bet_per_line, mult)
 
     def prepare_spin(self, source: str = "console"):
-        """
-        Deduct bet (or consume free spin), generate the target 5x3 grid and evaluation,
-        and return spin payload for the visual animator. Returns None if insufficient credits.
-        """
         with self.lock:
             if self.is_spinning:
                 return None
@@ -553,8 +512,6 @@ class SlotEngine:
             else:
                 self.credits -= cost
                 self.total_wagered += cost
-                # Progressive jackpot grows by 2% of every paid spin
-                self.jackpot_pool += max(1, int(cost * 0.02))
                 mult = 1
 
             forced_mode = None
@@ -564,12 +521,11 @@ class SlotEngine:
             else:
                 new_grid = self._generate_natural_grid(self.active_lines, self.bet_per_line, mult)
 
-            ev = evaluate_grid(new_grid, self.active_lines, self.bet_per_line, self.jackpot_pool, mult)
+            ev = evaluate_grid(new_grid, self.active_lines, self.bet_per_line, MAX_CREDITS, mult)
             self.is_spinning = True
             self.last_win = 0
             self.total_spins += 1
 
-            # Determine if reel 4 or 5 should have dramatic anticipation (2+ scatters or 3+ 777s early)
             early_scatters = sum(1 for c in range(3) for r in range(3) if new_grid[c][r] == "SCATTER")
             early_777 = all(new_grid[c][1] in ("777", "WILD") for c in range(3))
             near_777 = (new_grid[0][1] == "777" and new_grid[1][1] == "777")
@@ -595,24 +551,33 @@ class SlotEngine:
             return spin_pkg
 
     def finalize_spin(self, spin_pkg: dict):
-        """Credit winnings after reels finish stopping and record spin history."""
+        """Credit winnings strictly capped at MAX_CREDITS ($1,000 pesos, NEVER more!)."""
         with self.lock:
             ev = spin_pkg["eval"]
             self.grid = spin_pkg["grid"]
+
+            # Strict $1,000 hard cap on balance AND credited payout
+            room = max(0, MAX_CREDITS - self.credits)
+            credited_win = min(ev["total_win"], room)
+            hit_cap = (ev["total_win"] > room) or (self.credits + credited_win >= MAX_CREDITS)
+
+            ev["credited_win"] = credited_win
+            ev["hit_cap"] = hit_cap
+            # Never show a win figure above $1,000
+            ev["total_win"] = min(MAX_CREDITS, ev["total_win"])
+
+            self.credits = min(MAX_CREDITS, self.credits + credited_win)
             self.last_result = ev
-            self.last_win = ev["total_win"]
-            self.credits += ev["total_win"]
-            self.total_paid += ev["total_win"]
+            self.last_win = credited_win
+            self.total_paid += credited_win
 
-            if ev["is_jackpot"]:
-                self.jackpot_pool = self.jackpot_base
-
-            if ev["free_spins_awarded"] > 0:
+            if ev["free_spins_awarded"] > 0 and self.credits < MAX_CREDITS:
                 self.free_spins += ev["free_spins_awarded"]
-                if ev["scatter_count"] >= 5:
-                    self.free_spin_mult = 3
-                else:
-                    self.free_spin_mult = max(self.free_spin_mult, 2)
+                self.free_spin_mult = 3 if ev["scatter_count"] >= 5 else max(self.free_spin_mult, 2)
+
+            # Stop auto-spin automatically if player hits the $1,000 max prize cap!
+            if self.credits >= MAX_CREDITS:
+                self.auto_spin = False
 
             self.is_spinning = False
 
@@ -620,13 +585,14 @@ class SlotEngine:
                 "id": self.total_spins,
                 "ts": time.strftime("%H:%M:%S"),
                 "bet": spin_pkg["cost"],
-                "win": ev["total_win"],
+                "win": credited_win,
                 "tier": ev["tier"],
                 "free": spin_pkg["is_free"],
                 "forced": spin_pkg["forced_mode"],
                 "source": spin_pkg["source"],
                 "lines_hit": len(ev["line_wins"]),
                 "scatters": ev["scatter_count"],
+                "hit_cap": hit_cap,
             }
             self.history.appendleft(entry)
             self._notify()
@@ -678,8 +644,7 @@ class SlotEngine:
             if self.is_spinning:
                 return
             self.lines_idx = len(LINE_STEPS) - 1
-            # Pick highest bet step affordable (or highest step if broke)
-            self.bet_idx = len(BET_STEPS) - 1
+            self.bet_idx = 0
             for i in range(len(BET_STEPS) - 1, -1, -1):
                 if BET_STEPS[i] * LINE_STEPS[self.lines_idx] <= self.credits:
                     self.bet_idx = i
@@ -688,19 +653,19 @@ class SlotEngine:
 
     def add_credits(self, amount: int):
         with self.lock:
-            self.credits = max(0, self.credits + int(amount))
+            self.credits = max(0, min(MAX_CREDITS, self.credits + int(amount)))
             self._notify()
         self.save_state()
 
     def set_credits(self, amount: int):
         with self.lock:
-            self.credits = max(0, int(amount))
+            self.credits = max(0, min(MAX_CREDITS, int(amount)))
             self._notify()
         self.save_state()
 
     def set_jackpot(self, amount: int):
         with self.lock:
-            self.jackpot_pool = max(1000, int(amount))
+            self.jackpot_pool = max(100, min(MAX_CREDITS, int(amount)))
             self._notify()
         self.save_state()
 
@@ -727,9 +692,9 @@ class SlotEngine:
                 self.forced_queue.pop(idx)
                 self._notify()
 
-    def set_rtp(self, val: int):
+    def set_win_prob(self, val: int):
         with self.lock:
-            self.rtp_target = max(10, min(180, int(val)))
+            self.win_prob = max(0, min(100, int(val)))
             self._notify()
         self.save_state()
 
@@ -741,6 +706,12 @@ class SlotEngine:
     def set_one_button_mode(self, enabled: bool):
         with self.lock:
             self.one_button_mode = bool(enabled)
+            self._notify()
+        self.save_state()
+
+    def set_console_name(self, name: str):
+        with self.lock:
+            self.console_name = str(name).strip()[:20]
             self._notify()
         self.save_state()
 
@@ -761,10 +732,10 @@ class SlotEngine:
 
     def reset_machine(self):
         with self.lock:
-            self.credits = 1000
-            self.bet_idx = 2
-            self.lines_idx = 4
-            self.jackpot_pool = self.jackpot_base
+            self.credits = 200
+            self.bet_idx = 0
+            self.lines_idx = 2
+            self.jackpot_pool = MAX_CREDITS
             self.free_spins = 0
             self.auto_spin = False
             self.last_win = 0
@@ -779,11 +750,21 @@ class SlotEngine:
             self._notify()
         self.save_state()
 
+    def display_name(self) -> str:
+        if self.console_name:
+            return self.console_name
+        ip = self.network_info.get("ip", "")
+        if "." in ip:
+            return f"R36-{ip.split('.')[-1]}"
+        return "R36-Ultra"
+
     def snapshot(self) -> dict:
         with self.lock:
             real_rtp = round((self.total_paid / self.total_wagered) * 100, 1) if self.total_wagered > 0 else 0.0
             return {
                 "version": self.version,
+                "console_name": self.display_name(),
+                "max_credits": MAX_CREDITS,
                 "credits": self.credits,
                 "bet_per_line": self.bet_per_line,
                 "bet_idx": self.bet_idx,
@@ -799,7 +780,7 @@ class SlotEngine:
                 "last_win": self.last_win,
                 "last_tier": self.last_result["tier"] if self.last_result else "none",
                 "grid": [col[:] for col in self.grid],
-                "rtp_target": self.rtp_target,
+                "win_prob": self.win_prob,
                 "forced_queue": list(self.forced_queue),
                 "buttons_locked": self.buttons_locked,
                 "one_button_mode": self.one_button_mode,
