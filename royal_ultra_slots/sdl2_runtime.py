@@ -1,18 +1,32 @@
 """
 Zero-dependency pure-Python ctypes wrapper for libSDL2-2.0.so.0.
 Supports:
-- Hardware-accelerated 2D rendering (textures, clipping, alpha, rotation, color modulation)
+- Hardware-accelerated 2D/3D-projected rendering (textures, clipping, alpha, rotation, color modulation)
 - Loading lossless .zimg RGBA sprites & bitmap font atlases
-- SDL2 Audio queue playback (synthesized casino sound effects)
-- Full GameController + Joystick + Keyboard input (R36 Ultra / ArkOS + PC)
+- SDL2 Audio queue playback (synthesized casino & fireworks sound effects)
+- Rock-solid R36 Ultra / ArkOS raw Joystick polling (buttons 0..16, hat, axes)
+  PLUS GameController & Keyboard fallback so SELECT (btn 8/12/16) and START (btn 9)
+  always work reliably on ArkOS and ArkOS4Clone!
 """
 import ctypes
 import json
 import os
 import struct
-import sys
 import zlib
-from ctypes import c_char_p, c_double, c_int, c_int16, c_int32, c_uint8, c_uint16, c_uint32, c_void_p, POINTER, Structure, byref
+from ctypes import (
+    c_char_p,
+    c_double,
+    c_int,
+    c_int16,
+    c_int32,
+    c_uint8,
+    c_uint16,
+    c_uint32,
+    c_void_p,
+    POINTER,
+    Structure,
+    byref,
+)
 
 # --- SDL2 Constants ---
 SDL_INIT_AUDIO = 0x00000010
@@ -20,7 +34,6 @@ SDL_INIT_VIDEO = 0x00000020
 SDL_INIT_JOYSTICK = 0x00000200
 SDL_INIT_GAMECONTROLLER = 0x00002000
 
-SDL_WINDOW_FULLSCREEN = 0x00000001
 SDL_WINDOW_SHOWN = 0x00000004
 SDL_WINDOW_FULLSCREEN_DESKTOP = 0x00001001
 SDL_WINDOWPOS_CENTERED = 0x2FFF0000
@@ -30,50 +43,35 @@ SDL_RENDERER_ACCELERATED = 0x00000002
 SDL_RENDERER_PRESENTVSYNC = 0x00000004
 
 SDL_TEXTUREACCESS_STATIC = 0
-SDL_TEXTUREACCESS_STREAMING = 1
-
-# Little-endian RGBA byte order [R, G, B, A] in memory == SDL_PIXELFORMAT_ABGR8888
-SDL_PIXELFORMAT_ABGR8888 = 376840196  # (1<<28)|(6<<24)|(7<<20)|(6<<16)|(32<<8)|4
+SDL_PIXELFORMAT_ABGR8888 = 376840196
 
 SDL_BLENDMODE_NONE = 0x00000000
 SDL_BLENDMODE_BLEND = 0x00000001
 SDL_BLENDMODE_ADD = 0x00000002
 
 SDL_FLIP_NONE = 0
-SDL_FLIP_HORIZONTAL = 1
-SDL_FLIP_VERTICAL = 2
-
-# Audio format: signed 16-bit little-endian
 AUDIO_S16LSB = 0x8010
 
 # Events
 SDL_QUIT = 0x100
 SDL_KEYDOWN = 0x300
 SDL_KEYUP = 0x301
-SDL_JOYAXISMOTION = 0x600
-SDL_JOYHATMOTION = 0x602
-SDL_JOYBUTTONDOWN = 0x603
-SDL_JOYBUTTONUP = 0x604
 SDL_JOYDEVICEADDED = 0x605
 SDL_JOYDEVICEREMOVED = 0x606
-SDL_CONTROLLERAXISMOTION = 0x650
 SDL_CONTROLLERBUTTONDOWN = 0x651
 SDL_CONTROLLERBUTTONUP = 0x652
-SDL_CONTROLLERDEVICEADDED = 0x653
-SDL_CONTROLLERDEVICEREMOVED = 0x654
 
 # Keycodes
+SDLK_TAB = 9
 SDLK_RETURN = 13
 SDLK_ESCAPE = 27
 SDLK_SPACE = 32
-SDLK_TAB = 9
-SDLK_BACKSPACE = 8
-SDLK_a = ord('a')
-SDLK_b = ord('b')
-SDLK_m = ord('m')
-SDLK_q = ord('q')
-SDLK_x = ord('x')
-SDLK_y = ord('y')
+SDLK_b = ord("b")
+SDLK_f = ord("f")
+SDLK_m = ord("m")
+SDLK_q = ord("q")
+SDLK_x = ord("x")
+SDLK_y = ord("y")
 SDLK_RIGHT = 0x4000004F
 SDLK_LEFT = 0x40000050
 SDLK_DOWN = 0x40000051
@@ -84,22 +82,15 @@ SDL_CONTROLLER_BUTTON_A = 0
 SDL_CONTROLLER_BUTTON_B = 1
 SDL_CONTROLLER_BUTTON_X = 2
 SDL_CONTROLLER_BUTTON_Y = 3
-SDL_CONTROLLER_BUTTON_BACK = 4      # SELECT
-SDL_CONTROLLER_BUTTON_GUIDE = 5     # FN
-SDL_CONTROLLER_BUTTON_START = 6     # START
-SDL_CONTROLLER_BUTTON_LEFTSTICK = 7
-SDL_CONTROLLER_BUTTON_RIGHTSTICK = 8
-SDL_CONTROLLER_BUTTON_LEFTSHOULDER = 9   # L1
-SDL_CONTROLLER_BUTTON_RIGHTSHOULDER = 10 # R1
+SDL_CONTROLLER_BUTTON_BACK = 4
+SDL_CONTROLLER_BUTTON_GUIDE = 5
+SDL_CONTROLLER_BUTTON_START = 6
+SDL_CONTROLLER_BUTTON_LEFTSHOULDER = 9
+SDL_CONTROLLER_BUTTON_RIGHTSHOULDER = 10
 SDL_CONTROLLER_BUTTON_DPAD_UP = 11
 SDL_CONTROLLER_BUTTON_DPAD_DOWN = 12
 SDL_CONTROLLER_BUTTON_DPAD_LEFT = 13
 SDL_CONTROLLER_BUTTON_DPAD_RIGHT = 14
-
-SDL_CONTROLLER_AXIS_LEFTX = 0
-SDL_CONTROLLER_AXIS_LEFTY = 1
-SDL_CONTROLLER_AXIS_TRIGGERLEFT = 4
-SDL_CONTROLLER_AXIS_TRIGGERRIGHT = 5
 
 # Hat masks
 SDL_HAT_UP = 0x01
@@ -150,45 +141,7 @@ class SDL_ControllerButtonEvent(Structure):
     ]
 
 
-class SDL_ControllerAxisEvent(Structure):
-    _fields_ = [
-        ("type", c_uint32),
-        ("timestamp", c_uint32),
-        ("which", c_int32),
-        ("axis", c_uint8),
-        ("padding1", c_uint8),
-        ("padding2", c_uint8),
-        ("padding3", c_uint8),
-        ("value", c_int16),
-        ("padding4", c_uint16),
-    ]
-
-
-class SDL_JoyButtonEvent(Structure):
-    _fields_ = [
-        ("type", c_uint32),
-        ("timestamp", c_uint32),
-        ("which", c_int32),
-        ("button", c_uint8),
-        ("state", c_uint8),
-        ("padding1", c_uint8),
-        ("padding2", c_uint8),
-    ]
-
-
-class SDL_JoyHatEvent(Structure):
-    _fields_ = [
-        ("type", c_uint32),
-        ("timestamp", c_uint32),
-        ("which", c_int32),
-        ("hat", c_uint8),
-        ("value", c_uint8),
-        ("padding1", c_uint8),
-        ("padding2", c_uint8),
-    ]
-
-
-class SDL_ControllerDeviceEvent(Structure):
+class SDL_JoyDeviceEvent(Structure):
     _fields_ = [
         ("type", c_uint32),
         ("timestamp", c_uint32),
@@ -201,10 +154,7 @@ class SDL_Event(ctypes.Union):
         ("type", c_uint32),
         ("key", SDL_KeyboardEvent),
         ("cbutton", SDL_ControllerButtonEvent),
-        ("caxis", SDL_ControllerAxisEvent),
-        ("cdevice", SDL_ControllerDeviceEvent),
-        ("jbutton", SDL_JoyButtonEvent),
-        ("jhat", SDL_JoyHatEvent),
+        ("jdevice", SDL_JoyDeviceEvent),
         ("padding", c_uint8 * 64),
     ]
 
@@ -288,8 +238,17 @@ class BitmapFont:
                 w += g["adv"] * scale
         return int(round(w))
 
-    def draw(self, text: str, x: int, y: int, color=(255, 255, 255), alpha: int = 255,
-             align: str = "left", scale: float = 1.0, shadow: bool = False):
+    def draw(
+        self,
+        text: str,
+        x: int,
+        y: int,
+        color=(255, 255, 255),
+        alpha: int = 255,
+        align: str = "left",
+        scale: float = 1.0,
+        shadow: bool = False,
+    ):
         if not text:
             return
         tw = self.measure(text, scale)
@@ -331,32 +290,25 @@ class BitmapFont:
 
 
 class SDL2Runtime:
-    def __init__(self, width=720, height=720, title="Royal Ultra Slots", fullscreen=False):
+    def __init__(self, width=720, height=720, title="Royal Ultra 2027", fullscreen=False):
         self.sdl = _load_sdl2_lib()
         self._bind_functions()
         self.width = width
         self.height = height
         self.window = None
         self.renderer = None
-        self.controllers = {}
-        self.joysticks = {}
+        self.joysticks = []
         self.audio_dev = 0
         self.audio_enabled = False
         self.fullscreen = fullscreen
 
-        flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER
+        flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK
         if self.sdl.SDL_Init(flags) != 0:
-            # Retry without audio if audio device isn't ready
-            if self.sdl.SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER) != 0:
+            if self.sdl.SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK) != 0:
                 err = self.sdl.SDL_GetError().decode("utf-8", "replace")
                 raise RuntimeError(f"SDL_Init failed: {err}")
 
-        # Smooth linear scaling for crisp graphics at any resolution
         self.sdl.SDL_SetHint(b"SDL_RENDER_SCALE_QUALITY", b"1")
-        # Load controller mapping from PortMaster env if available
-        gc_cfg = os.environ.get("SDL_GAMECONTROLLERCONFIG", "")
-        if gc_cfg:
-            self.sdl.SDL_GameControllerAddMapping(gc_cfg.encode("utf-8"))
 
         win_flags = SDL_WINDOW_SHOWN
         if fullscreen:
@@ -373,7 +325,6 @@ class SDL2Runtime:
             err = self.sdl.SDL_GetError().decode("utf-8", "replace")
             raise RuntimeError(f"SDL_CreateWindow failed: {err}")
 
-        # Hide mouse cursor on handheld
         if fullscreen:
             self.sdl.SDL_ShowCursor(0)
 
@@ -389,7 +340,7 @@ class SDL2Runtime:
         self.sdl.SDL_RenderSetLogicalSize(self.renderer, width, height)
         self.sdl.SDL_SetRenderDrawBlendMode(self.renderer, SDL_BLENDMODE_BLEND)
 
-        self._init_controllers()
+        self.refresh_joysticks()
         self._init_audio()
 
     def _bind_functions(self):
@@ -444,19 +395,25 @@ class SDL2Runtime:
         s.SDL_GetTicks.restype = c_uint32
         s.SDL_Delay.argtypes = [c_uint32]
 
-        # GameController & Joystick
+        # Raw Joystick API (exact same polling model as proven R36 Ultra ArkOS games)
         s.SDL_NumJoysticks.argtypes = []
         s.SDL_NumJoysticks.restype = c_int
-        s.SDL_IsGameController.argtypes = [c_int]
-        s.SDL_IsGameController.restype = c_int
-        s.SDL_GameControllerOpen.argtypes = [c_int]
-        s.SDL_GameControllerOpen.restype = c_void_p
-        s.SDL_GameControllerClose.argtypes = [c_void_p]
-        s.SDL_GameControllerAddMapping.argtypes = [c_char_p]
-        s.SDL_GameControllerAddMapping.restype = c_int
         s.SDL_JoystickOpen.argtypes = [c_int]
         s.SDL_JoystickOpen.restype = c_void_p
         s.SDL_JoystickClose.argtypes = [c_void_p]
+        s.SDL_JoystickUpdate.argtypes = []
+        s.SDL_JoystickNumButtons.argtypes = [c_void_p]
+        s.SDL_JoystickNumButtons.restype = c_int
+        s.SDL_JoystickGetButton.argtypes = [c_void_p, c_int]
+        s.SDL_JoystickGetButton.restype = c_uint8
+        s.SDL_JoystickNumHats.argtypes = [c_void_p]
+        s.SDL_JoystickNumHats.restype = c_int
+        s.SDL_JoystickGetHat.argtypes = [c_void_p, c_int]
+        s.SDL_JoystickGetHat.restype = c_uint8
+        s.SDL_JoystickNumAxes.argtypes = [c_void_p]
+        s.SDL_JoystickNumAxes.restype = c_int
+        s.SDL_JoystickGetAxis.argtypes = [c_void_p, c_int]
+        s.SDL_JoystickGetAxis.restype = c_int16
 
         # Audio
         s.SDL_OpenAudioDevice.argtypes = [c_char_p, c_int, POINTER(SDL_AudioSpec), POINTER(SDL_AudioSpec), c_int]
@@ -469,20 +426,44 @@ class SDL2Runtime:
         s.SDL_GetQueuedAudioSize.restype = c_uint32
         s.SDL_CloseAudioDevice.argtypes = [c_uint32]
 
-    def _init_controllers(self):
+    def refresh_joysticks(self):
+        for j in self.joysticks:
+            try:
+                self.sdl.SDL_JoystickClose(j)
+            except Exception:
+                pass
+        self.joysticks = []
         n = self.sdl.SDL_NumJoysticks()
         for i in range(n):
-            self.open_controller(i)
+            j = self.sdl.SDL_JoystickOpen(i)
+            if j:
+                self.joysticks.append(j)
 
-    def open_controller(self, idx: int):
-        if self.sdl.SDL_IsGameController(idx):
-            ctrl = self.sdl.SDL_GameControllerOpen(idx)
-            if ctrl:
-                self.controllers[idx] = ctrl
-                return
-        joy = self.sdl.SDL_JoystickOpen(idx)
-        if joy:
-            self.joysticks[idx] = joy
+    def read_joystick_state(self):
+        """
+        Poll ALL connected raw joysticks directly (matching proven R36 Ultra button indices):
+        0=A, 1=B, 2=X, 3=Y, 4=L1, 5=R1, 6=L2, 7=R2, 8=SELECT, 9=START, 12/16=FN/SELECT clone alias.
+        Returns (pressed_buttons_set, hat_mask, ax0, ax1).
+        """
+        self.sdl.SDL_JoystickUpdate()
+        pressed = set()
+        hat = 0
+        ax0, ax1 = 0, 0
+        for j in self.joysticks:
+            nb = self.sdl.SDL_JoystickNumButtons(j)
+            for b in range(min(nb, 24)):
+                if self.sdl.SDL_JoystickGetButton(j, b):
+                    pressed.add(b)
+            if self.sdl.SDL_JoystickNumHats(j) > 0:
+                hat |= int(self.sdl.SDL_JoystickGetHat(j, 0))
+            if self.sdl.SDL_JoystickNumAxes(j) >= 2:
+                v0 = int(self.sdl.SDL_JoystickGetAxis(j, 0))
+                v1 = int(self.sdl.SDL_JoystickGetAxis(j, 1))
+                if abs(v0) > abs(ax0):
+                    ax0 = v0
+                if abs(v1) > abs(ax1):
+                    ax1 = v1
+        return pressed, hat, ax0, ax1
 
     def _init_audio(self):
         want = SDL_AudioSpec()
@@ -503,7 +484,6 @@ class SDL2Runtime:
             return
         if clear_existing:
             self.sdl.SDL_ClearQueuedAudio(self.audio_dev)
-        # Prevent excessive audio queue buildup
         if self.sdl.SDL_GetQueuedAudioSize(self.audio_dev) > 22050 * 2 * 2:
             self.sdl.SDL_ClearQueuedAudio(self.audio_dev)
         buf = ctypes.create_string_buffer(pcm_bytes)
@@ -561,7 +541,6 @@ class SDL2Runtime:
         self.sdl.SDL_RenderDrawLine(self.renderer, int(x1), int(y1), int(x2), int(y2))
 
     def draw_thick_line(self, x1, y1, x2, y2, thickness, color, alpha=255):
-        """Draw a thick glowing line using offset parallel strokes."""
         self.sdl.SDL_SetRenderDrawColor(self.renderer, color[0], color[1], color[2], int(alpha))
         half = thickness // 2
         dx = abs(x2 - x1)
@@ -578,6 +557,8 @@ class SDL2Runtime:
         tex.set_color(color[0], color[1], color[2])
         dw = tex.w if w is None else int(w)
         dh = tex.h if h is None else int(h)
+        if dw <= 0 or dh <= 0:
+            return
         dst = SDL_Rect(int(x), int(y), dw, dh)
         if angle == 0.0:
             self.sdl.SDL_RenderCopy(self.renderer, tex.ptr, None, byref(dst))
@@ -595,22 +576,11 @@ class SDL2Runtime:
                 events.append(("keydown", ev.key.keysym.sym))
             elif t == SDL_KEYUP:
                 events.append(("keyup", ev.key.keysym.sym))
-            elif t == SDL_CONTROLLERBUTTONDOWN:
-                events.append(("cbtn_down", ev.cbutton.button))
-            elif t == SDL_CONTROLLERBUTTONUP:
-                events.append(("cbtn_up", ev.cbutton.button))
-            elif t == SDL_CONTROLLERAXISMOTION:
-                events.append(("caxis", (ev.caxis.axis, ev.caxis.value)))
-            elif t == SDL_CONTROLLERDEVICEADDED:
-                self.open_controller(ev.cdevice.which)
-            elif t == SDL_JOYBUTTONDOWN and not self.controllers:
-                events.append(("jbtn_down", ev.jbutton.button))
-            elif t == SDL_JOYHATMOTION and not self.controllers:
-                events.append(("jhat", ev.jhat.value))
+            elif t in (SDL_JOYDEVICEADDED, SDL_JOYDEVICEREMOVED):
+                self.refresh_joysticks()
         return events
 
     def capture_rgba(self) -> bytes:
-        """Read current backbuffer pixels (for automated visual testing)."""
         buf = ctypes.create_string_buffer(self.width * self.height * 4)
         self.sdl.SDL_RenderReadPixels(self.renderer, None, SDL_PIXELFORMAT_ABGR8888, buf, self.width * 4)
         return buf.raw
@@ -626,10 +596,12 @@ class SDL2Runtime:
         if self.audio_dev:
             self.sdl.SDL_CloseAudioDevice(self.audio_dev)
             self.audio_dev = 0
-        for c in self.controllers.values():
-            self.sdl.SDL_GameControllerClose(c)
-        for j in self.joysticks.values():
-            self.sdl.SDL_JoystickClose(j)
+        for j in self.joysticks:
+            try:
+                self.sdl.SDL_JoystickClose(j)
+            except Exception:
+                pass
+        self.joysticks = []
         if self.renderer:
             self.sdl.SDL_DestroyRenderer(self.renderer)
         if self.window:

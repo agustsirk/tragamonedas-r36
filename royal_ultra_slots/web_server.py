@@ -19,10 +19,13 @@ MASTER_ACTIONS = {
     "set_rtp",
     "add_credits",
     "set_credits",
+    "empty_credits",
     "set_jackpot",
     "set_lock_buttons",
+    "set_one_button_mode",
     "show_banner",
     "celebrate",
+    "fireworks",
     "toggle_qr",
     "switch_network",
     "reset_machine",
@@ -219,18 +222,24 @@ def _make_handler(engine):
                     engine.add_credits(int(body.get("amount", 0)))
                 elif action == "set_credits":
                     engine.set_credits(int(body.get("amount", 0)))
+                elif action == "empty_credits":
+                    engine.set_credits(0)
                 elif action == "set_jackpot":
                     engine.set_jackpot(int(body.get("amount", 25000)))
                 elif action == "set_lock_buttons":
                     engine.set_buttons_locked(bool(body.get("locked", False)))
+                elif action == "set_one_button_mode":
+                    engine.set_one_button_mode(bool(body.get("enabled", True)))
                 elif action == "show_banner":
                     engine.set_custom_banner(str(body.get("text", "")), float(body.get("duration", 10.0)))
                 elif action == "celebrate":
                     engine.enqueue_command("celebrate", {
-                        "title": str(body.get("title", "¡FELICIDADES!")),
-                        "sub": str(body.get("sub", "ROYAL ULTRA CASINO")),
+                        "title": str(body.get("title", "¡FELIZ AÑO 2027!")),
+                        "sub": str(body.get("sub", "FIN DE AÑO 2026 · 2027")),
                         "amount": int(body.get("amount", 0)),
                     })
+                elif action == "fireworks":
+                    engine.enqueue_command("fireworks")
                 elif action == "toggle_qr":
                     with engine.lock:
                         engine.show_qr_overlay = not engine.show_qr_overlay

@@ -24,29 +24,29 @@ SYMBOLS = [
 ]
 
 SYMBOL_LABELS = {
-    "777": "Triple 777",
-    "WILD": "Wild Estrella",
-    "SCATTER": "Bonus Scatter",
-    "DIAMOND": "Diamante",
-    "CROWN": "Corona Real",
-    "BELL": "Campana",
-    "BAR": "Triple BAR",
-    "HORSESHOE": "Herradura",
-    "CLOVER": "Trébol",
-    "CHERRY": "Cerezas",
+    "777": "Jackpot 2027",
+    "WILD": "Fuegos Wild",
+    "SCATTER": "Reloj 12:00",
+    "DIAMOND": "Champaña",
+    "CROWN": "Corona 2027",
+    "BELL": "Campanadas",
+    "BAR": "VIP 26→27",
+    "HORSESHOE": "12 Uvas",
+    "CLOVER": "Trébol 2027",
+    "CHERRY": "Gorro Fiesta",
 }
 
 SYMBOL_EMOJI = {
-    "777": "7️⃣",
-    "WILD": "⭐",
-    "SCATTER": "💎",
-    "DIAMOND": "🔷",
+    "777": "🎆",
+    "WILD": "✨",
+    "SCATTER": "🕛",
+    "DIAMOND": "🥂",
     "CROWN": "👑",
     "BELL": "🔔",
-    "BAR": "🟨",
-    "HORSESHOE": "🧲",
+    "BAR": "🎫",
+    "HORSESHOE": "🍇",
     "CLOVER": "🍀",
-    "CHERRY": "🍒",
+    "CHERRY": "🥳",
 }
 
 # Payout multipliers per line bet: {symbol: {count: multiplier}}
@@ -287,6 +287,7 @@ class SlotEngine:
         self.rtp_target = 96              # 10..180%
         self.forced_queue = []            # list of outcome keys
         self.buttons_locked = False       # lock physical handheld controls
+        self.one_button_mode = True       # Solo con 1 botón (A) en consola por defecto
         self.custom_banner = ""           # custom message shown on R36 Ultra
         self.custom_banner_until = 0.0
         self.master_pin = ""              # optional 4-digit PIN (empty = no PIN)
@@ -349,6 +350,7 @@ class SlotEngine:
             self.total_paid = int(data.get("total_paid", 0))
             self.muted = bool(data.get("muted", False))
             self.volume = float(data.get("volume", 0.85))
+            self.one_button_mode = bool(data.get("one_button_mode", True))
         except Exception:
             pass
 
@@ -367,6 +369,7 @@ class SlotEngine:
                 "total_paid": self.total_paid,
                 "muted": self.muted,
                 "volume": self.volume,
+                "one_button_mode": self.one_button_mode,
             }
         try:
             tmp = self.state_path + ".tmp"
@@ -735,6 +738,12 @@ class SlotEngine:
             self.buttons_locked = bool(locked)
             self._notify()
 
+    def set_one_button_mode(self, enabled: bool):
+        with self.lock:
+            self.one_button_mode = bool(enabled)
+            self._notify()
+        self.save_state()
+
     def set_custom_banner(self, text: str, duration: float = 8.0):
         with self.lock:
             self.custom_banner = str(text).strip()[:48]
@@ -793,6 +802,7 @@ class SlotEngine:
                 "rtp_target": self.rtp_target,
                 "forced_queue": list(self.forced_queue),
                 "buttons_locked": self.buttons_locked,
+                "one_button_mode": self.one_button_mode,
                 "custom_banner": self.custom_banner if time.time() < self.custom_banner_until else "",
                 "muted": self.muted,
                 "volume": round(self.volume, 2),

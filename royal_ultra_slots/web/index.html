@@ -4,28 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d081c">
-<title>Royal Ultra 777 — Control Remoto</title>
+<title>Royal Ultra 2027 — Control Remoto</title>
 <style>
   :root {
-    --bg: #0c0719;
+    --bg: #0a0617;
     --bg2: #16102b;
     --card: #1d1538;
     --card-hi: #271c4a;
-    --border: rgba(245, 198, 72, 0.28);
-    --border-soft: rgba(165, 145, 225, 0.2);
-    --gold: #f7c948;
-    --gold-bright: #ffe685;
+    --border: rgba(248, 206, 82, 0.32);
+    --border-soft: rgba(165, 145, 225, 0.22);
+    --gold: #f8ce52;
+    --gold-bright: #ffea94;
     --cyan: #5ce1ff;
     --green: #42e894;
     --red: #ff5872;
     --purple: #b87aff;
     --text: #f5f2ff;
-    --muted: #9f96bf;
+    --muted: #a69cc4;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0;
-    background: radial-gradient(circle at 50% 0%, #241345 0%, var(--bg) 55%);
+    background: radial-gradient(circle at 50% 0%, #2a154d 0%, var(--bg) 56%);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     min-height: 100vh;
@@ -33,69 +33,42 @@
     user-select: none;
   }
 
-  /* Header */
   .topbar {
     position: sticky; top: 0; z-index: 30;
-    background: rgba(14, 9, 30, 0.92);
+    background: rgba(14, 9, 30, 0.94);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
     padding: 10px 14px;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .brand {
-    display: flex; align-items: center; gap: 8px;
-  }
+  .brand { display: flex; align-items: center; gap: 8px; }
   .brand-badge {
-    width: 34px; height: 34px; border-radius: 10px;
-    background: linear-gradient(135deg, #ff3a52, #f7c948);
+    width: 38px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #ff3a58, #f8ce52);
     display: grid; place-items: center;
-    font-weight: 900; font-size: 14px; color: #190814;
-    box-shadow: 0 0 14px rgba(247, 201, 72, 0.45);
+    font-weight: 900; font-size: 13px; color: #190814;
+    box-shadow: 0 0 16px rgba(248, 206, 82, 0.5);
   }
-  .brand h1 {
-    margin: 0; font-size: 15px; letter-spacing: 0.5px; color: var(--gold-bright);
-    line-height: 1.1;
-  }
-  .conn-pill {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 11px; color: var(--muted);
-  }
-  .dot {
-    width: 8px; height: 8px; border-radius: 50%; background: var(--red);
-    box-shadow: 0 0 8px var(--red);
-  }
+  .brand h1 { margin: 0; font-size: 15px; letter-spacing: 0.4px; color: var(--gold-bright); line-height: 1.1; }
+  .conn-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); }
   .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
   .top-actions { display: flex; align-items: center; gap: 6px; }
   .icon-btn {
     border: 1px solid var(--border-soft);
-    background: var(--card);
-    color: var(--text);
-    border-radius: 10px;
-    padding: 7px 10px;
-    font-size: 13px; font-weight: 700;
-    cursor: pointer;
+    background: var(--card); color: var(--text);
+    border-radius: 10px; padding: 7px 10px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
   }
   .icon-btn:active { transform: scale(0.94); }
   .icon-btn.active { border-color: var(--gold); color: var(--gold-bright); background: #2c1e4a; }
 
-  /* Main Container */
-  .container {
-    max-width: 520px;
-    margin: 0 auto;
-    padding: 12px 12px 92px;
-  }
+  .container { max-width: 520px; margin: 0 auto; padding: 12px 12px 92px; }
 
-  /* Live Stats Strip */
-  .hud-strip {
-    display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px;
-    margin-bottom: 10px;
-  }
+  .hud-strip { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
   .hud-box {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 8px 10px;
-    text-align: center;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 10px; text-align: center;
   }
   .hud-lbl { font-size: 10px; letter-spacing: 0.6px; color: var(--muted); text-transform: uppercase; }
   .hud-val { font-size: 18px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
@@ -103,15 +76,10 @@
   .val-cyan { color: var(--cyan); }
   .val-green { color: var(--green); }
 
-  /* Live 5x3 Reel Mirror */
   .mirror-card {
     background: linear-gradient(180deg, #16102d, #0f0a21);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 10px;
-    margin-bottom: 12px;
-    position: relative;
-    overflow: hidden;
+    border-radius: 16px; padding: 10px; margin-bottom: 12px;
   }
   .mirror-head {
     display: flex; justify-content: space-between; align-items: center;
@@ -127,30 +95,21 @@
     border: 1px solid rgba(255, 88, 114, 0.5);
     padding: 2px 8px; border-radius: 99px; font-weight: 700; font-size: 11px;
   }
-  .reel-grid {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
-  }
+  .reel-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
   .reel-cell {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 9px;
-    padding: 5px 2px;
-    text-align: center;
-    transition: transform 0.15s, border-color 0.2s;
+    border-radius: 9px; padding: 5px 2px; text-align: center;
   }
   .reel-cell.spinning { opacity: 0.55; animation: pulseSpin 0.35s infinite alternate; }
-  .reel-cell.mid-row { border-color: rgba(247, 201, 72, 0.32); background: rgba(247, 201, 72, 0.06); }
+  .reel-cell.mid-row { border-color: rgba(248, 206, 82, 0.36); background: rgba(248, 206, 82, 0.07); }
   .sym-ic { font-size: 20px; line-height: 1.1; }
-  .sym-nm { font-size: 9px; font-weight: 700; color: var(--muted); letter-spacing: 0.2px; margin-top: 2px; }
+  .sym-nm { font-size: 9px; font-weight: 700; color: var(--muted); margin-top: 2px; }
   @keyframes pulseSpin { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 
-  /* Cards & Sections */
   .card {
-    background: var(--card);
-    border: 1px solid var(--border-soft);
-    border-radius: 16px;
-    padding: 14px;
-    margin-bottom: 12px;
+    background: var(--card); border: 1px solid var(--border-soft);
+    border-radius: 16px; padding: 14px; margin-bottom: 12px;
   }
   .card-title {
     font-size: 13px; font-weight: 800; letter-spacing: 0.4px;
@@ -159,31 +118,20 @@
     display: flex; align-items: center; justify-content: space-between;
   }
 
-  /* Big Spin Button */
   .spin-btn {
-    width: 100%;
-    border: none;
-    border-radius: 18px;
-    padding: 18px;
-    font-size: 20px; font-weight: 900; letter-spacing: 1.2px;
+    width: 100%; border: none; border-radius: 18px; padding: 18px;
+    font-size: 20px; font-weight: 900; letter-spacing: 1px;
     color: #1c0c04;
-    background: linear-gradient(180deg, #ffe787 0%, #f5b932 60%, #d48914 100%);
-    box-shadow: 0 6px 0 #8a5308, 0 10px 26px rgba(247, 201, 72, 0.38);
-    cursor: pointer;
-    transition: transform 0.08s, box-shadow 0.08s;
-    margin-bottom: 14px;
+    background: linear-gradient(180deg, #ffeb94 0%, #f5bc38 60%, #d48914 100%);
+    box-shadow: 0 6px 0 #8a5308, 0 10px 26px rgba(248, 206, 82, 0.4);
+    cursor: pointer; margin-bottom: 14px;
   }
-  .spin-btn:active {
-    transform: translateY(4px);
-    box-shadow: 0 2px 0 #8a5308, 0 4px 12px rgba(247, 201, 72, 0.3);
-  }
+  .spin-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #8a5308; }
   .spin-btn.spinning {
     background: linear-gradient(180deg, #ff8da1, #e83555);
-    color: #fff;
-    box-shadow: 0 6px 0 #88142a, 0 10px 22px rgba(255, 65, 95, 0.35);
+    color: #fff; box-shadow: 0 6px 0 #88142a;
   }
 
-  /* Control Rows & Buttons */
   .row { display: flex; gap: 8px; align-items: center; }
   .row + .row { margin-top: 8px; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -192,25 +140,20 @@
 
   .btn {
     border: 1px solid var(--border-soft);
-    background: var(--card-hi);
-    color: var(--text);
-    border-radius: 12px;
-    padding: 11px 10px;
-    font-size: 13px; font-weight: 700;
-    cursor: pointer;
-    text-align: center;
-    transition: transform 0.08s, background 0.15s, border-color 0.15s;
+    background: var(--card-hi); color: var(--text);
+    border-radius: 12px; padding: 11px 10px;
+    font-size: 13px; font-weight: 700; cursor: pointer; text-align: center;
   }
   .btn:active { transform: scale(0.95); }
-  .btn.active { border-color: var(--gold); background: rgba(247, 201, 72, 0.18); color: var(--gold-bright); }
-  .btn.gold { background: linear-gradient(135deg, #d89b1e, #f7ca4a); color: #190d03; border-color: #ffe891; }
-  .btn.green { background: rgba(45, 200, 120, 0.2); border-color: rgba(66, 232, 148, 0.6); color: #8affc2; }
-  .btn.red { background: rgba(235, 55, 85, 0.22); border-color: rgba(255, 88, 114, 0.65); color: #ff9eb0; }
+  .btn.active { border-color: var(--gold); background: rgba(248, 206, 82, 0.2); color: var(--gold-bright); }
+  .btn.gold { background: linear-gradient(135deg, #d89b1e, #f8ce52); color: #190d03; border-color: #ffec9c; }
+  .btn.green { background: rgba(45, 200, 120, 0.22); border-color: rgba(66, 232, 148, 0.65); color: #8affc2; }
+  .btn.red { background: rgba(235, 55, 85, 0.24); border-color: rgba(255, 88, 114, 0.7); color: #ffa6b6; }
+  .btn.danger { background: linear-gradient(135deg, #b81d38, #e63956); border-color: #ff99ab; color: #fff; }
   .btn.cyan { background: rgba(45, 185, 235, 0.2); border-color: rgba(92, 225, 255, 0.6); color: #9eeeff; }
   .btn.purple { background: rgba(155, 85, 245, 0.22); border-color: rgba(184, 122, 255, 0.6); color: #dec2ff; }
   .btn.full { width: 100%; }
 
-  /* Outcome Cards in Master Panel */
   .outcome-btn {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 3px; padding: 12px 8px; border-radius: 13px;
@@ -223,53 +166,38 @@
   .outcome-btn .o-s { font-size: 10px; color: var(--muted); }
   .outcome-btn.o-jp {
     grid-column: span 2;
-    background: linear-gradient(135deg, rgba(255, 58, 82, 0.35), rgba(247, 201, 72, 0.28));
+    background: linear-gradient(135deg, rgba(255, 58, 82, 0.38), rgba(248, 206, 82, 0.3));
     border-color: var(--gold);
   }
 
-  /* Queue chips */
   .queue-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .q-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(247, 201, 72, 0.16);
-    border: 1px solid var(--gold);
-    color: var(--gold-bright);
-    border-radius: 99px;
-    padding: 5px 10px;
-    font-size: 12px; font-weight: 700;
+    background: rgba(248, 206, 82, 0.16); border: 1px solid var(--gold);
+    color: var(--gold-bright); border-radius: 99px;
+    padding: 5px 10px; font-size: 12px; font-weight: 700;
   }
   .q-chip button {
     border: none; background: none; color: #ff8e9e; font-size: 15px;
     font-weight: 900; padding: 0 2px; cursor: pointer; line-height: 1;
   }
 
-  /* Inputs & Sliders */
   input[type="text"], input[type="number"], input[type="password"] {
-    width: 100%;
-    background: #100a22;
-    border: 1px solid var(--border-soft);
-    border-radius: 11px;
-    color: var(--text);
-    padding: 10px 12px;
-    font-size: 14px;
-    outline: none;
+    width: 100%; background: #100a22;
+    border: 1px solid var(--border-soft); border-radius: 11px;
+    color: var(--text); padding: 10px 12px; font-size: 14px; outline: none;
   }
   input:focus { border-color: var(--gold); }
-  input[type="range"] {
-    width: 100%; accent-color: var(--gold); height: 28px; cursor: pointer;
-  }
+  input[type="range"] { width: 100%; accent-color: var(--gold); height: 28px; cursor: pointer; }
 
-  /* Toggle switch */
   .toggle-row {
     display: flex; align-items: center; justify-content: space-between;
     padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
   }
   .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
   .toggle-info { font-size: 13px; font-weight: 700; }
-  .toggle-sub { font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 2px; }
-  .switch {
-    position: relative; width: 48px; height: 28px; flex-shrink: 0;
-  }
+  .toggle-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .switch { position: relative; width: 48px; height: 28px; flex-shrink: 0; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .slider {
     position: absolute; inset: 0; background: #332952; border-radius: 99px;
@@ -282,28 +210,21 @@
   .switch input:checked + .slider { background: var(--green); }
   .switch input:checked + .slider:before { transform: translateX(20px); }
 
-  /* History list */
   .hist-item {
     display: flex; justify-content: space-between; align-items: center;
     padding: 8px 10px; border-radius: 10px;
-    background: rgba(255,255,255,0.03); margin-bottom: 6px;
-    font-size: 12px;
+    background: rgba(255,255,255,0.03); margin-bottom: 6px; font-size: 12px;
   }
   .hist-win { color: var(--green); font-weight: 800; }
   .hist-loss { color: var(--muted); }
-  .tag {
-    display: inline-block; padding: 1px 6px; border-radius: 6px;
-    font-size: 10px; font-weight: 700; margin-left: 4px;
-  }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; margin-left: 4px; }
   .tag-forced { background: rgba(255, 88, 114, 0.22); color: #ff99aa; }
   .tag-free { background: rgba(66, 232, 148, 0.2); color: var(--green); }
   .tag-src { background: rgba(92, 225, 255, 0.16); color: var(--cyan); }
 
-  /* Bottom Tab Bar */
   .tabbar {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
-    background: rgba(14, 9, 30, 0.96);
-    backdrop-filter: blur(12px);
+    background: rgba(14, 9, 30, 0.96); backdrop-filter: blur(12px);
     border-top: 1px solid var(--border);
     display: grid; grid-template-columns: repeat(3, 1fr);
     padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
@@ -315,35 +236,28 @@
     font-size: 11px; font-weight: 700;
   }
   .tab-btn .t-ic { font-size: 20px; }
-  .tab-btn.active { color: var(--gold-bright); background: rgba(247, 201, 72, 0.12); }
-
+  .tab-btn.active { color: var(--gold-bright); background: rgba(248, 206, 82, 0.12); }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
 
-  /* Toast notification */
   .toast {
     position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-16px);
     background: rgba(25, 18, 48, 0.96); border: 1px solid var(--gold);
     color: var(--gold-bright); padding: 9px 16px; border-radius: 99px;
     font-size: 13px; font-weight: 700; z-index: 60;
     opacity: 0; pointer-events: none; transition: 0.22s;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-  /* PIN Modal */
-  .pin-gate {
-    text-align: center; padding: 26px 16px;
-  }
+  .pin-gate { text-align: center; padding: 26px 16px; }
 </style>
 </head>
 <body>
 
 <div class="topbar">
   <div class="brand">
-    <div class="brand-badge">777</div>
+    <div class="brand-badge">2027</div>
     <div>
-      <h1>ROYAL ULTRA</h1>
+      <h1>¡FELIZ 2027! 3D</h1>
       <div class="conn-pill">
         <span id="connDot" class="dot"></span>
         <span id="connText">Conectando...</span>
@@ -351,8 +265,9 @@
     </div>
   </div>
   <div class="top-actions">
+    <button class="icon-btn" onclick="api('fireworks')" title="Fuegos Artificiales">🎆</button>
     <button id="btnMute" class="icon-btn" onclick="toggleMute()">🔊</button>
-    <button id="btnQr" class="icon-btn" onclick="api('toggle_qr')">QR</button>
+    <button id="btnQr" class="icon-btn" onclick="api('toggle_qr')">INFO</button>
   </div>
 </div>
 
@@ -367,7 +282,7 @@
       <div id="hudCredits" class="hud-val val-gold">$1,000</div>
     </div>
     <div class="hud-box">
-      <div class="hud-lbl">Jackpot</div>
+      <div class="hud-lbl">Jackpot 2027</div>
       <div id="hudJackpot" class="hud-val val-cyan">$25,000</div>
     </div>
     <div class="hud-box">
@@ -376,12 +291,12 @@
     </div>
   </div>
 
-  <!-- Live 5x3 Mirror of R36 Ultra screen -->
+  <!-- Live 5x3 Mirror -->
   <div class="mirror-card">
     <div class="mirror-head">
-      <span>📺 Espejo R36 Ultra (5×3)</span>
+      <span>📺 Espejo R36 Ultra 3D (Fin de Año 2026 → 2027)</span>
       <div style="display:flex;gap:6px;align-items:center;">
-        <span id="badgeFree" class="badge-free" style="display:none;">🎁 0 Gratis</span>
+        <span id="badgeFree" class="badge-free" style="display:none;">🕛 0 Gratis</span>
         <span id="badgeQueue" class="badge-queue" style="display:none;">🎯 0 en cola</span>
       </div>
     </div>
@@ -390,7 +305,27 @@
 
   <!-- TAB 1: MANDO / JUGAR -->
   <div id="tab-play" class="tab-panel active">
-    <button id="spinBtn" class="spin-btn" onclick="doSpin()">🎰 GIRAR RODILLOS</button>
+    <button id="spinBtn" class="spin-btn" onclick="doSpin()">🎆 GIRAR RODILLOS 3D</button>
+
+    <!-- Quick Vaciar / Aumentar Créditos right on main screen too! -->
+    <div class="card">
+      <div class="card-title">
+        <span>💵 Vaciar o Aumentar Créditos</span>
+        <span style="font-size:11px;color:var(--muted);">1 toque</span>
+      </div>
+      <div class="grid-3" style="margin-bottom:8px;">
+        <button class="btn green" onclick="addCred(100)">+100</button>
+        <button class="btn green" onclick="addCred(500)">+500</button>
+        <button class="btn green" onclick="addCred(1000)">+1,000</button>
+        <button class="btn green" onclick="addCred(5000)">+5,000</button>
+        <button class="btn red" onclick="addCred(-500)">-500</button>
+        <button class="btn danger" onclick="emptyCredits()">🧹 Vaciar ($0)</button>
+      </div>
+      <div class="row">
+        <input id="quickExactCredits" type="number" min="0" placeholder="O escribe saldo exacto (ej. 2500)">
+        <button class="btn gold" style="min-width:92px;" onclick="applyExactCredits('quickExactCredits')">Fijar $</button>
+      </div>
+    </div>
 
     <div class="card">
       <div class="card-title">
@@ -439,9 +374,9 @@
         </div>
         <div class="grid-2">
           <button class="outcome-btn o-jp" onclick="queueOutcome('jackpot')">
-            <span class="o-ic">👑</span>
-            <span class="o-t">GRAND JACKPOT (5× 777)</span>
-            <span class="o-s">Activa suspenso + bote completo</span>
+            <span class="o-ic">🎆</span>
+            <span class="o-t">GRAND JACKPOT 2027 (5× 2027)</span>
+            <span class="o-s">Fuegos artificiales + bote completo</span>
           </button>
           <button class="outcome-btn" style="border-color:rgba(255,88,114,0.5);" onclick="queueOutcome('loss')">
             <span class="o-ic">❌</span>
@@ -450,8 +385,8 @@
           </button>
           <button class="outcome-btn" style="border-color:rgba(255,180,85,0.5);" onclick="queueOutcome('near_miss')">
             <span class="o-ic">😱</span>
-            <span class="o-t">Casi-Jackpot</span>
-            <span class="o-s">Suspenso + casi 777 (0)</span>
+            <span class="o-t">Casi-Jackpot 2027</span>
+            <span class="o-s">Suspenso + casi 2027 (0)</span>
           </button>
           <button class="outcome-btn" style="border-color:rgba(66,232,148,0.45);" onclick="queueOutcome('small_win')">
             <span class="o-ic">✨</span>
@@ -459,25 +394,25 @@
             <span class="o-s">1.5× – 4× apuesta</span>
           </button>
           <button class="outcome-btn" style="border-color:rgba(92,225,255,0.5);" onclick="queueOutcome('big_win')">
-            <span class="o-ic">💰</span>
+            <span class="o-ic">🥂</span>
             <span class="o-t">Big Win</span>
-            <span class="o-s">8× – 18× + fanfarria</span>
+            <span class="o-s">8× – 18× + fuegos</span>
           </button>
           <button class="outcome-btn" style="border-color:rgba(184,122,255,0.55);" onclick="queueOutcome('mega_win')">
             <span class="o-ic">🔥</span>
-            <span class="o-t">Mega Win</span>
-            <span class="o-s">25× – 60× + monedas</span>
+            <span class="o-t">Mega Win 2027</span>
+            <span class="o-s">25× – 60× + monedas 3D</span>
           </button>
           <button class="outcome-btn" style="border-color:rgba(66,232,148,0.65);" onclick="queueOutcome('free_spins')">
-            <span class="o-ic">🎁</span>
-            <span class="o-t">Giros Gratis</span>
-            <span class="o-s">3× Bonus (+10 giros ×2)</span>
+            <span class="o-ic">🕛</span>
+            <span class="o-t">12 Campanadas</span>
+            <span class="o-s">3× Reloj (+10 giros ×2)</span>
           </button>
         </div>
 
         <div id="queueBox" style="margin-top:12px;display:none;">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);">
-            <span>Cola activa (se ejecuta en orden):</span>
+            <span>Cola activa (en orden):</span>
             <button class="icon-btn" style="padding:3px 8px;font-size:11px;color:#ff99aa;" onclick="api('clear_queue')">Limpiar</button>
           </div>
           <div id="queueList" class="queue-list"></div>
@@ -494,25 +429,25 @@
         <div class="grid-2" style="margin-top:8px;">
           <button class="btn red" onclick="setRtpPreset(35)">😈 Casa (35%)</button>
           <button class="btn cyan" onclick="setRtpPreset(96)">🎰 Casino (96%)</button>
-          <button class="btn green" onclick="setRtpPreset(135)">🎉 Generoso (135%)</button>
-          <button class="btn gold" onclick="setRtpPreset(175)">💸 Lluvia (175%)</button>
+          <button class="btn green" onclick="setRtpPreset(135)">🎉 Año Nuevo (135%)</button>
+          <button class="btn gold" onclick="setRtpPreset(175)">💸 Lluvia 2027 (175%)</button>
         </div>
       </div>
 
       <!-- Credits & Jackpot -->
       <div class="card">
-        <div class="card-title"><span>💵 Créditos y Bote Jackpot</span></div>
+        <div class="card-title"><span>💵 Créditos y Bote Jackpot 2027</span></div>
         <div class="grid-3" style="margin-bottom:8px;">
-          <button class="btn green" onclick="api('add_credits',{amount:100})">+100</button>
-          <button class="btn green" onclick="api('add_credits',{amount:500})">+500</button>
-          <button class="btn green" onclick="api('add_credits',{amount:2000})">+2,000</button>
-          <button class="btn red" onclick="api('add_credits',{amount:-100})">-100</button>
-          <button class="btn red" onclick="api('add_credits',{amount:-500})">-500</button>
-          <button class="btn cyan" onclick="api('set_credits',{amount:1000})">Fijar 1,000</button>
+          <button class="btn green" onclick="addCred(100)">+100</button>
+          <button class="btn green" onclick="addCred(500)">+500</button>
+          <button class="btn green" onclick="addCred(2000)">+2,000</button>
+          <button class="btn red" onclick="addCred(-100)">-100</button>
+          <button class="btn red" onclick="addCred(-500)">-500</button>
+          <button class="btn danger" onclick="emptyCredits()">🧹 Vaciar ($0)</button>
         </div>
         <div class="row">
           <input id="exactCredits" type="number" min="0" placeholder="Saldo exacto (ej. 5000)">
-          <button class="btn gold" style="min-width:92px;" onclick="applyExactCredits()">Fijar $</button>
+          <button class="btn gold" style="min-width:92px;" onclick="applyExactCredits('exactCredits')">Fijar $</button>
         </div>
         <div class="row">
           <input id="exactJackpot" type="number" min="1000" placeholder="Bote Jackpot (ej. 50000)">
@@ -520,13 +455,23 @@
         </div>
       </div>
 
-      <!-- Console Controls & Banners -->
+      <!-- Console Controls & New Year Banners -->
       <div class="card">
-        <div class="card-title"><span>🕹️ Control de la Consola R36 Ultra</span></div>
+        <div class="card-title"><span>🕹️ Consola R36 Ultra y Show 2027</span></div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info">🅰️ Modo 1 Botón (Solo A)</div>
+            <div class="toggle-sub">En la R36 solo se juega con [A] (ideal para fiesta)</div>
+          </div>
+          <label class="switch">
+            <input id="oneBtnToggle" type="checkbox" checked onchange="api('set_one_button_mode',{enabled:this.checked})">
+            <span class="slider"></span>
+          </label>
+        </div>
         <div class="toggle-row">
           <div>
             <div class="toggle-info">🔒 Bloquear botones físicos</div>
-            <div class="toggle-sub">Solo tú puedes girar desde el teléfono</div>
+            <div class="toggle-sub">Solo gira cuando tú presiones desde el teléfono</div>
           </div>
           <label class="switch">
             <input id="lockToggle" type="checkbox" onchange="api('set_lock_buttons',{locked:this.checked})">
@@ -535,8 +480,8 @@
         </div>
         <div class="toggle-row">
           <div>
-            <div class="toggle-info">📱 Mostrar pantalla QR en consola</div>
-            <div class="toggle-sub">Ocultar para jugar sin que vean la URL</div>
+            <div class="toggle-info">📱 Pantalla de Conexión en consola</div>
+            <div class="toggle-sub">Ocultar para jugar sin mostrar la dirección IP</div>
           </div>
           <label class="switch">
             <input id="qrToggle" type="checkbox" onchange="api('toggle_qr')">
@@ -547,14 +492,19 @@
         <div style="margin-top:12px;">
           <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">📢 Enviar mensaje a la pantalla de la R36 Ultra:</div>
           <div class="row">
-            <input id="bannerText" type="text" maxlength="44" placeholder="Ej. ¡FELIZ CUMPLEAÑOS!">
+            <input id="bannerText" type="text" maxlength="44" placeholder="Ej. ¡FELIZ AÑO NUEVO 2027 FAMILIA!">
             <button class="btn gold" style="min-width:86px;" onclick="sendBanner()">Enviar</button>
           </div>
           <div class="grid-2" style="margin-top:8px;">
-            <button class="btn" onclick="quickBanner('¡TURNO DEL INVITADO VIP!')">🌟 Turno VIP</button>
-            <button class="btn" onclick="quickBanner('¡ÚLTIMO GIRO DE LA SUERTE!')">🔥 Último Giro</button>
+            <button class="btn" onclick="quickBanner('¡FELIZ AÑO NUEVO 2027!')">🎆 Feliz 2027</button>
+            <button class="btn" onclick="quickBanner('¡ADIÓS 2026 · BIENVENIDO 2027!')">🥂 Adiós 2026</button>
+            <button class="btn" onclick="quickBanner('¡12 UVAS DE LA SUERTE!')">🍇 12 Uvas</button>
+            <button class="btn" onclick="quickBanner('¡TURNO DE LA SUERTE!')">🌟 Turno VIP</button>
           </div>
-          <button class="btn purple full" style="margin-top:8px;" onclick="api('celebrate',{title:'¡FELICIDADES!',sub:'LLUVIA DE MONEDAS'})">🎉 Disparar Lluvia de Monedas</button>
+          <div class="grid-2" style="margin-top:8px;">
+            <button class="btn cyan" onclick="api('fireworks')">🎆 Fuegos Artificiales</button>
+            <button class="btn purple" onclick="api('celebrate',{title:'¡FELIZ AÑO 2027!',sub:'¡SALUD Y PROSPERIDAD!'})">🎉 Show 2027</button>
+          </div>
         </div>
       </div>
     </div>
@@ -581,7 +531,7 @@
       <div class="card-title"><span>⚙️ Seguridad y Reinicio</span></div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">PIN del Panel Maestro (déjalo vacío para desactivar):</div>
       <div class="row" style="margin-bottom:12px;">
-        <input id="newPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (ej. 1234)">
+        <input id="newPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (ej. 2027)">
         <button class="btn cyan" style="min-width:105px;" onclick="savePin()">Guardar PIN</button>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
@@ -593,7 +543,6 @@
 
 </div>
 
-<!-- Bottom Navigation -->
 <div class="tabbar">
   <button class="tab-btn active" data-tab="play" onclick="switchTab('play', this)">
     <span class="t-ic">🎮</span><span>Mando</span>
@@ -608,26 +557,26 @@
 
 <script>
 const SYM_INFO = {
-  "777":       { ic: "7️⃣", nm: "777" },
-  "WILD":      { ic: "⭐", nm: "WILD" },
-  "SCATTER":   { ic: "💚", nm: "BONUS" },
-  "DIAMOND":   { ic: "💎", nm: "DIAM" },
+  "777":       { ic: "🎆", nm: "2027" },
+  "WILD":      { ic: "✨", nm: "WILD" },
+  "SCATTER":   { ic: "🕛", nm: "12:00" },
+  "DIAMOND":   { ic: "🥂", nm: "BRINDIS" },
   "CROWN":     { ic: "👑", nm: "CORONA" },
   "BELL":      { ic: "🔔", nm: "CAMP" },
-  "BAR":       { ic: "🟨", nm: "BAR" },
-  "HORSESHOE": { ic: "🧲", nm: "HERR" },
+  "BAR":       { ic: "🎫", nm: "26→27" },
+  "HORSESHOE": { ic: "🍇", nm: "12 UVAS" },
   "CLOVER":    { ic: "🍀", nm: "TRÉBOL" },
-  "CHERRY":    { ic: "🍒", nm: "CEREZA" },
+  "CHERRY":    { ic: "🥳", nm: "FIESTA" },
 };
 
 const OUTCOME_NAMES = {
   loss: "❌ Perder",
-  near_miss: "😱 Casi-Jackpot",
+  near_miss: "😱 Casi-2027",
   small_win: "✨ Chico",
-  big_win: "💰 Big Win",
-  mega_win: "🔥 Mega Win",
-  jackpot: "👑 JACKPOT",
-  free_spins: "🎁 Gratis",
+  big_win: "🥂 Big Win",
+  mega_win: "🔥 Mega 2027",
+  jackpot: "🎆 JACKPOT 2027",
+  free_spins: "🕛 12 Campanadas",
 };
 
 let state = null;
@@ -708,9 +657,18 @@ async function unlockMaster() {
   }
 }
 
-function doSpin() {
-  haptic(40);
-  api("spin");
+function doSpin() { haptic(40); api("spin"); }
+
+function addCred(amount) {
+  api("add_credits", { amount }).then(r => {
+    if (r && r.ok) showToast(amount >= 0 ? `💵 +$${fmt(amount)} agregados` : `💸 -$${fmt(Math.abs(amount))} restados`);
+  });
+}
+
+function emptyCredits() {
+  api("empty_credits").then(r => {
+    if (r && r.ok) showToast("🧹 Créditos vaciados a $0");
+  });
 }
 
 function toggleMute() {
@@ -742,11 +700,12 @@ function setRtpPreset(val) {
   });
 }
 
-function applyExactCredits() {
-  const v = parseInt(document.getElementById("exactCredits").value);
+function applyExactCredits(inputId) {
+  const el = document.getElementById(inputId);
+  const v = parseInt(el.value);
   if (isNaN(v) || v < 0) return showToast("Ingresa un monto válido");
   api("set_credits", { amount: v }).then(r => {
-    if (r && r.ok) { document.getElementById("exactCredits").value = ""; showToast("💵 Saldo actualizado"); }
+    if (r && r.ok) { el.value = ""; showToast("💵 Saldo fijado en $" + fmt(v)); }
   });
 }
 
@@ -754,7 +713,7 @@ function applyJackpot() {
   const v = parseInt(document.getElementById("exactJackpot").value);
   if (isNaN(v) || v < 1000) return showToast("Mínimo 1,000");
   api("set_jackpot", { amount: v }).then(r => {
-    if (r && r.ok) { document.getElementById("exactJackpot").value = ""; showToast("👑 Jackpot actualizado"); }
+    if (r && r.ok) { document.getElementById("exactJackpot").value = ""; showToast("🎆 Jackpot 2027 actualizado"); }
   });
 }
 
@@ -794,22 +753,19 @@ function confirmReset() {
 function applyState(s) {
   state = s;
 
-  // HUD
   document.getElementById("hudCredits").textContent = "$" + fmt(s.credits);
   document.getElementById("hudJackpot").textContent = "$" + fmt(s.jackpot_pool);
   document.getElementById("hudWin").textContent = "$" + fmt(s.last_win);
 
-  // Top buttons
   const muteBtn = document.getElementById("btnMute");
   muteBtn.textContent = s.muted ? "🔇" : "🔊";
   muteBtn.classList.toggle("active", s.muted);
   document.getElementById("btnQr").classList.toggle("active", !!s.show_qr_overlay);
 
-  // Badges
   const bf = document.getElementById("badgeFree");
   if (s.free_spins > 0) {
     bf.style.display = "inline-block";
-    bf.textContent = `🎁 ${s.free_spins} Gratis (×${s.free_spin_mult})`;
+    bf.textContent = `🕛 ${s.free_spins} Gratis (×${s.free_spin_mult})`;
   } else {
     bf.style.display = "none";
   }
@@ -821,33 +777,30 @@ function applyState(s) {
     bq.style.display = "none";
   }
 
-  // Live 5x3 grid mirror (row-major rendering from col-major grid)
   const gridEl = document.getElementById("reelGrid");
   let html = "";
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 5; c++) {
       const sym = (s.grid && s.grid[c] && s.grid[c][r]) || "777";
-      const info = SYM_INFO[sym] || { ic: "🎰", nm: sym };
+      const info = SYM_INFO[sym] || { ic: "🎆", nm: sym };
       const cls = `reel-cell${r === 1 ? " mid-row" : ""}${s.is_spinning ? " spinning" : ""}`;
       html += `<div class="${cls}"><div class="sym-ic">${info.ic}</div><div class="sym-nm">${info.nm}</div></div>`;
     }
   }
   gridEl.innerHTML = html;
 
-  // Spin button
   const spinBtn = document.getElementById("spinBtn");
   if (s.is_spinning) {
     spinBtn.textContent = "⏹ PARAR RÁPIDO";
     spinBtn.classList.add("spinning");
   } else if (s.free_spins > 0) {
-    spinBtn.textContent = `🎁 GIRO GRATIS (${s.free_spins})`;
+    spinBtn.textContent = `🕛 GIRO GRATIS 2027 (${s.free_spins})`;
     spinBtn.classList.remove("spinning");
   } else {
-    spinBtn.textContent = `🎰 GIRAR  ($${fmt(s.total_bet)})`;
+    spinBtn.textContent = `🎆 GIRAR 3D  ($${fmt(s.total_bet)})`;
     spinBtn.classList.remove("spinning");
   }
 
-  // Bet & Lines
   document.getElementById("totalBetLabel").textContent = "Total: $" + fmt(s.total_bet);
   document.getElementById("betPerLineVal").textContent = `$${s.bet_per_line} / línea`;
   const linesRow = document.getElementById("linesRow");
@@ -859,18 +812,16 @@ function applyState(s) {
   autoBtn.textContent = s.auto_spin ? "🔁 AUTO-SPIN: ON" : "🔁 AUTO-SPIN: OFF";
   autoBtn.classList.toggle("green", !!s.auto_spin);
 
-  // Volume
   const vPct = Math.round((s.volume || 0) * 100);
   document.getElementById("volSlider").value = vPct;
   document.getElementById("volLabel").textContent = s.muted ? "Silencio" : (vPct + "%");
 
-  // Master controls sync
   document.getElementById("rtpSlider").value = s.rtp_target;
   document.getElementById("rtpVal").textContent = s.rtp_target + "%";
+  document.getElementById("oneBtnToggle").checked = s.one_button_mode !== false;
   document.getElementById("lockToggle").checked = !!s.buttons_locked;
   document.getElementById("qrToggle").checked = !!s.show_qr_overlay;
 
-  // Queue display
   const qBox = document.getElementById("queueBox");
   const qList = document.getElementById("queueList");
   if (s.forced_queue && s.forced_queue.length > 0) {
@@ -882,7 +833,6 @@ function applyState(s) {
     qBox.style.display = "none";
   }
 
-  // Stats & History
   if (s.stats) {
     document.getElementById("stSpins").textContent = fmt(s.stats.total_spins);
     document.getElementById("stRtp").textContent = s.stats.real_rtp + "%";
@@ -915,15 +865,11 @@ function applyState(s) {
   updatePinGate();
 }
 
-// Live SSE connection with automatic reconnect
 function connectSSE() {
   const dot = document.getElementById("connDot");
   const txt = document.getElementById("connText");
   const es = new EventSource("/api/events");
-  es.onopen = () => {
-    dot.classList.add("ok");
-    txt.textContent = "Conectado a R36 Ultra";
-  };
+  es.onopen = () => { dot.classList.add("ok"); txt.textContent = "Conectado a R36 Ultra"; };
   es.onmessage = (ev) => {
     try {
       const data = JSON.parse(ev.data);
@@ -940,7 +886,6 @@ function connectSSE() {
   };
 }
 
-// Initial state + check saved PIN
 fetch("/api/state").then(r => r.json()).then(async s => {
   applyState(s);
   if (s.pin_enabled && savedPin) {

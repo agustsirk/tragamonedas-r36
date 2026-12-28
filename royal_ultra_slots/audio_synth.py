@@ -177,6 +177,14 @@ class CasinoAudio:
             (0.0, _synth_tone(220, 170, 0.14, 0.30, "saw", 0.004, 0.08)),
         ], 0.16)
 
+        # Festive New Year firework whistle + sparkle pop
+        self.sounds["firework"] = _mix_tracks([
+            (0.00, _synth_tone(520, 1680, 0.24, 0.16, "sine", 0.01, 0.05)),
+            (0.24, _synth_tone(180, 55, 0.22, 0.42, "noise", 0.003, 0.18)),
+            (0.26, _synth_tone(1950, 2650, 0.09, 0.16, "bell", 0.003, 0.07)),
+            (0.32, _synth_tone(2350, 2950, 0.10, 0.14, "bell", 0.003, 0.08)),
+        ], 0.50)
+
     def _scale_pcm(self, data: bytes, vol: float) -> bytes:
         if vol >= 0.99:
             return data
