@@ -1,0 +1,31 @@
+{
+  "version": 4,
+  "name": "royal_ultra_slots.zip",
+  "items": [
+    "Royal_Ultra_Slots.sh",
+    "royal_ultra_slots/"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Royal Ultra Slots 777",
+    "porter": [
+      "Antigravity"
+    ],
+    "desc": "Tragamonedas moderna de 5 rodillos y 20 lineas disenada para la pantalla 720x720 de la R36 Ultra, controlada desde tu telefono mediante Hotspot Wi-Fi integrado (Mando Remoto + Panel Maestro).",
+    "desc_md": null,
+    "inst": "Copia 'Royal Ultra Slots.sh' y la carpeta 'royal_ultra_slots/' dentro de EASYROMS/ports/ en tu tarjeta SD y abrela desde Ports en EmulationStation.",
+    "inst_md": null,
+    "genres": [
+      "casino",
+      "arcade"
+    ],
+    "image": null,
+    "rtr": true,
+    "exp": false,
+    "runtime": null,
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ]
+  }
+}

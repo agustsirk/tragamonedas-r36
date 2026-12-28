@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.zip
+royal_ultra_slots/state.json
+royal_ultra_slots/log.txt
+royal_ultra_slots/.netinfo
+royal_ultra_slots/.prev_wifi
+royal_ultra_slots/.hostapd.conf
+royal_ultra_slots/.hostapd.pid
+royal_ultra_slots/.dnsmasq.pid

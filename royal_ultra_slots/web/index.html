@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d081c">
+<title>Royal Ultra 777 — Control Remoto</title>
+<style>
+  :root {
+    --bg: #0c0719;
+    --bg2: #16102b;
+    --card: #1d1538;
+    --card-hi: #271c4a;
+    --border: rgba(245, 198, 72, 0.28);
+    --border-soft: rgba(165, 145, 225, 0.2);
+    --gold: #f7c948;
+    --gold-bright: #ffe685;
+    --cyan: #5ce1ff;
+    --green: #42e894;
+    --red: #ff5872;
+    --purple: #b87aff;
+    --text: #f5f2ff;
+    --muted: #9f96bf;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(circle at 50% 0%, #241345 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(14, 9, 30, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .brand-badge {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #ff3a52, #f7c948);
+    display: grid; place-items: center;
+    font-weight: 900; font-size: 14px; color: #190814;
+    box-shadow: 0 0 14px rgba(247, 201, 72, 0.45);
+  }
+  .brand h1 {
+    margin: 0; font-size: 15px; letter-spacing: 0.5px; color: var(--gold-bright);
+    line-height: 1.1;
+  }
+  .conn-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--muted);
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--red);
+    box-shadow: 0 0 8px var(--red);
+  }
+  .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    border: 1px solid var(--border-soft);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .icon-btn.active { border-color: var(--gold); color: var(--gold-bright); background: #2c1e4a; }
+
+  /* Main Container */
+  .container {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 12px 12px 92px;
+  }
+
+  /* Live Stats Strip */
+  .hud-strip {
+    display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .hud-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .hud-lbl { font-size: 10px; letter-spacing: 0.6px; color: var(--muted); text-transform: uppercase; }
+  .hud-val { font-size: 18px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .val-gold { color: var(--gold-bright); }
+  .val-cyan { color: var(--cyan); }
+  .val-green { color: var(--green); }
+
+  /* Live 5x3 Reel Mirror */
+  .mirror-card {
+    background: linear-gradient(180deg, #16102d, #0f0a21);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .mirror-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: var(--muted); margin-bottom: 8px;
+  }
+  .badge-free {
+    background: rgba(66, 232, 148, 0.16); color: var(--green);
+    border: 1px solid rgba(66, 232, 148, 0.5);
+    padding: 2px 8px; border-radius: 99px; font-weight: 700; font-size: 11px;
+  }
+  .badge-queue {
+    background: rgba(255, 88, 114, 0.18); color: #ff99aa;
+    border: 1px solid rgba(255, 88, 114, 0.5);
+    padding: 2px 8px; border-radius: 99px; font-weight: 700; font-size: 11px;
+  }
+  .reel-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+  }
+  .reel-cell {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    padding: 5px 2px;
+    text-align: center;
+    transition: transform 0.15s, border-color 0.2s;
+  }
+  .reel-cell.spinning { opacity: 0.55; animation: pulseSpin 0.35s infinite alternate; }
+  .reel-cell.mid-row { border-color: rgba(247, 201, 72, 0.32); background: rgba(247, 201, 72, 0.06); }
+  .sym-ic { font-size: 20px; line-height: 1.1; }
+  .sym-nm { font-size: 9px; font-weight: 700; color: var(--muted); letter-spacing: 0.2px; margin-top: 2px; }
+  @keyframes pulseSpin { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
+
+  /* Cards & Sections */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 800; letter-spacing: 0.4px;
+    text-transform: uppercase; color: var(--gold-bright);
+    margin: 0 0 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* Big Spin Button */
+  .spin-btn {
+    width: 100%;
+    border: none;
+    border-radius: 18px;
+    padding: 18px;
+    font-size: 20px; font-weight: 900; letter-spacing: 1.2px;
+    color: #1c0c04;
+    background: linear-gradient(180deg, #ffe787 0%, #f5b932 60%, #d48914 100%);
+    box-shadow: 0 6px 0 #8a5308, 0 10px 26px rgba(247, 201, 72, 0.38);
+    cursor: pointer;
+    transition: transform 0.08s, box-shadow 0.08s;
+    margin-bottom: 14px;
+  }
+  .spin-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #8a5308, 0 4px 12px rgba(247, 201, 72, 0.3);
+  }
+  .spin-btn.spinning {
+    background: linear-gradient(180deg, #ff8da1, #e83555);
+    color: #fff;
+    box-shadow: 0 6px 0 #88142a, 0 10px 22px rgba(255, 65, 95, 0.35);
+  }
+
+  /* Control Rows & Buttons */
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row + .row { margin-top: 8px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+
+  .btn {
+    border: 1px solid var(--border-soft);
+    background: var(--card-hi);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 11px 10px;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.08s, background 0.15s, border-color 0.15s;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn.active { border-color: var(--gold); background: rgba(247, 201, 72, 0.18); color: var(--gold-bright); }
+  .btn.gold { background: linear-gradient(135deg, #d89b1e, #f7ca4a); color: #190d03; border-color: #ffe891; }
+  .btn.green { background: rgba(45, 200, 120, 0.2); border-color: rgba(66, 232, 148, 0.6); color: #8affc2; }
+  .btn.red { background: rgba(235, 55, 85, 0.22); border-color: rgba(255, 88, 114, 0.65); color: #ff9eb0; }
+  .btn.cyan { background: rgba(45, 185, 235, 0.2); border-color: rgba(92, 225, 255, 0.6); color: #9eeeff; }
+  .btn.purple { background: rgba(155, 85, 245, 0.22); border-color: rgba(184, 122, 255, 0.6); color: #dec2ff; }
+  .btn.full { width: 100%; }
+
+  /* Outcome Cards in Master Panel */
+  .outcome-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; padding: 12px 8px; border-radius: 13px;
+    border: 1px solid var(--border-soft); background: var(--card-hi);
+    color: var(--text); cursor: pointer; text-align: center;
+  }
+  .outcome-btn:active { transform: scale(0.95); }
+  .outcome-btn .o-ic { font-size: 20px; }
+  .outcome-btn .o-t { font-size: 12px; font-weight: 800; }
+  .outcome-btn .o-s { font-size: 10px; color: var(--muted); }
+  .outcome-btn.o-jp {
+    grid-column: span 2;
+    background: linear-gradient(135deg, rgba(255, 58, 82, 0.35), rgba(247, 201, 72, 0.28));
+    border-color: var(--gold);
+  }
+
+  /* Queue chips */
+  .queue-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .q-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(247, 201, 72, 0.16);
+    border: 1px solid var(--gold);
+    color: var(--gold-bright);
+    border-radius: 99px;
+    padding: 5px 10px;
+    font-size: 12px; font-weight: 700;
+  }
+  .q-chip button {
+    border: none; background: none; color: #ff8e9e; font-size: 15px;
+    font-weight: 900; padding: 0 2px; cursor: pointer; line-height: 1;
+  }
+
+  /* Inputs & Sliders */
+  input[type="text"], input[type="number"], input[type="password"] {
+    width: 100%;
+    background: #100a22;
+    border: 1px solid var(--border-soft);
+    border-radius: 11px;
+    color: var(--text);
+    padding: 10px 12px;
+    font-size: 14px;
+    outline: none;
+  }
+  input:focus { border-color: var(--gold); }
+  input[type="range"] {
+    width: 100%; accent-color: var(--gold); height: 28px; cursor: pointer;
+  }
+
+  /* Toggle switch */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .toggle-info { font-size: 13px; font-weight: 700; }
+  .toggle-sub { font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .switch {
+    position: relative; width: 48px; height: 28px; flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: #332952; border-radius: 99px;
+    transition: 0.2s; cursor: pointer; border: 1px solid rgba(255,255,255,0.15);
+  }
+  .slider:before {
+    content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: 0.2s;
+  }
+  .switch input:checked + .slider { background: var(--green); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+
+  /* History list */
+  .hist-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.03); margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .hist-win { color: var(--green); font-weight: 800; }
+  .hist-loss { color: var(--muted); }
+  .tag {
+    display: inline-block; padding: 1px 6px; border-radius: 6px;
+    font-size: 10px; font-weight: 700; margin-left: 4px;
+  }
+  .tag-forced { background: rgba(255, 88, 114, 0.22); color: #ff99aa; }
+  .tag-free { background: rgba(66, 232, 148, 0.2); color: var(--green); }
+  .tag-src { background: rgba(92, 225, 255, 0.16); color: var(--cyan); }
+
+  /* Bottom Tab Bar */
+  .tabbar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    background: rgba(14, 9, 30, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .tab-btn {
+    border: none; background: none; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 4px; border-radius: 12px; cursor: pointer;
+    font-size: 11px; font-weight: 700;
+  }
+  .tab-btn .t-ic { font-size: 20px; }
+  .tab-btn.active { color: var(--gold-bright); background: rgba(247, 201, 72, 0.12); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Toast notification */
+  .toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-16px);
+    background: rgba(25, 18, 48, 0.96); border: 1px solid var(--gold);
+    color: var(--gold-bright); padding: 9px 16px; border-radius: 99px;
+    font-size: 13px; font-weight: 700; z-index: 60;
+    opacity: 0; pointer-events: none; transition: 0.22s;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* PIN Modal */
+  .pin-gate {
+    text-align: center; padding: 26px 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-badge">777</div>
+    <div>
+      <h1>ROYAL ULTRA</h1>
+      <div class="conn-pill">
+        <span id="connDot" class="dot"></span>
+        <span id="connText">Conectando...</span>
+      </div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btnMute" class="icon-btn" onclick="toggleMute()">🔊</button>
+    <button id="btnQr" class="icon-btn" onclick="api('toggle_qr')">QR</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+
+  <!-- Always-visible compact HUD -->
+  <div class="hud-strip">
+    <div class="hud-box">
+      <div class="hud-lbl">Créditos</div>
+      <div id="hudCredits" class="hud-val val-gold">$1,000</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-lbl">Jackpot</div>
+      <div id="hudJackpot" class="hud-val val-cyan">$25,000</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-lbl">Último Premio</div>
+      <div id="hudWin" class="hud-val val-green">$0</div>
+    </div>
+  </div>
+
+  <!-- Live 5x3 Mirror of R36 Ultra screen -->
+  <div class="mirror-card">
+    <div class="mirror-head">
+      <span>📺 Espejo R36 Ultra (5×3)</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span id="badgeFree" class="badge-free" style="display:none;">🎁 0 Gratis</span>
+        <span id="badgeQueue" class="badge-queue" style="display:none;">🎯 0 en cola</span>
+      </div>
+    </div>
+    <div id="reelGrid" class="reel-grid"></div>
+  </div>
+
+  <!-- TAB 1: MANDO / JUGAR -->
+  <div id="tab-play" class="tab-panel active">
+    <button id="spinBtn" class="spin-btn" onclick="doSpin()">🎰 GIRAR RODILLOS</button>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Apuesta y Líneas</span>
+        <span id="totalBetLabel" style="color:var(--cyan);">Total: $100</span>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn" style="flex:1;" onclick="api('bet_down')">➖ Apuesta</button>
+        <div id="betPerLineVal" style="min-width:96px;text-align:center;font-weight:800;font-size:15px;">$5 / línea</div>
+        <button class="btn" style="flex:1;" onclick="api('bet_up')">➕ Apuesta</button>
+      </div>
+      <div class="grid-5" id="linesRow" style="margin-bottom:10px;"></div>
+      <div class="grid-2">
+        <button class="btn gold" onclick="api('max_bet')">⚡ MAX BET</button>
+        <button id="autoBtn" class="btn" onclick="api('toggle_auto')">🔁 AUTO-SPIN: OFF</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Volumen de la R36 Ultra</span>
+        <span id="volLabel" style="color:var(--muted);">85%</span>
+      </div>
+      <input id="volSlider" type="range" min="0" max="100" value="85" onchange="setVolume(this.value)">
+    </div>
+  </div>
+
+  <!-- TAB 2: PANEL MAESTRO -->
+  <div id="tab-master" class="tab-panel">
+    <div id="pinGate" class="card pin-gate" style="display:none;">
+      <div style="font-size:32px;margin-bottom:8px;">🔐</div>
+      <div style="font-weight:800;font-size:16px;margin-bottom:4px;">Panel Maestro Protegido</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Ingresa tu PIN de administrador</div>
+      <div class="row">
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN">
+        <button class="btn gold" style="min-width:100px;" onclick="unlockMaster()">Entrar</button>
+      </div>
+    </div>
+
+    <div id="masterContent">
+      <!-- Force Next Spin -->
+      <div class="card">
+        <div class="card-title">
+          <span>🎯 Programar Próximo Giro</span>
+          <button id="queueModeBtn" class="icon-btn" style="padding:4px 8px;font-size:11px;" onclick="toggleQueueMode()">Modo: Cola</button>
+        </div>
+        <div class="grid-2">
+          <button class="outcome-btn o-jp" onclick="queueOutcome('jackpot')">
+            <span class="o-ic">👑</span>
+            <span class="o-t">GRAND JACKPOT (5× 777)</span>
+            <span class="o-s">Activa suspenso + bote completo</span>
+          </button>
+          <button class="outcome-btn" style="border-color:rgba(255,88,114,0.5);" onclick="queueOutcome('loss')">
+            <span class="o-ic">❌</span>
+            <span class="o-t">Perder (0)</span>
+            <span class="o-s">Sin premio garantizado</span>
+          </button>
+          <button class="outcome-btn" style="border-color:rgba(255,180,85,0.5);" onclick="queueOutcome('near_miss')">
+            <span class="o-ic">😱</span>
+            <span class="o-t">Casi-Jackpot</span>
+            <span class="o-s">Suspenso + casi 777 (0)</span>
+          </button>
+          <button class="outcome-btn" style="border-color:rgba(66,232,148,0.45);" onclick="queueOutcome('small_win')">
+            <span class="o-ic">✨</span>
+            <span class="o-t">Premio Chico</span>
+            <span class="o-s">1.5× – 4× apuesta</span>
+          </button>
+          <button class="outcome-btn" style="border-color:rgba(92,225,255,0.5);" onclick="queueOutcome('big_win')">
+            <span class="o-ic">💰</span>
+            <span class="o-t">Big Win</span>
+            <span class="o-s">8× – 18× + fanfarria</span>
+          </button>
+          <button class="outcome-btn" style="border-color:rgba(184,122,255,0.55);" onclick="queueOutcome('mega_win')">
+            <span class="o-ic">🔥</span>
+            <span class="o-t">Mega Win</span>
+            <span class="o-s">25× – 60× + monedas</span>
+          </button>
+          <button class="outcome-btn" style="border-color:rgba(66,232,148,0.65);" onclick="queueOutcome('free_spins')">
+            <span class="o-ic">🎁</span>
+            <span class="o-t">Giros Gratis</span>
+            <span class="o-s">3× Bonus (+10 giros ×2)</span>
+          </button>
+        </div>
+
+        <div id="queueBox" style="margin-top:12px;display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);">
+            <span>Cola activa (se ejecuta en orden):</span>
+            <button class="icon-btn" style="padding:3px 8px;font-size:11px;color:#ff99aa;" onclick="api('clear_queue')">Limpiar</button>
+          </div>
+          <div id="queueList" class="queue-list"></div>
+        </div>
+      </div>
+
+      <!-- RTP / Luck Control -->
+      <div class="card">
+        <div class="card-title">
+          <span>🎚️ Suerte / Probabilidad (RTP)</span>
+          <span id="rtpVal" style="color:var(--green);font-size:15px;">96%</span>
+        </div>
+        <input id="rtpSlider" type="range" min="10" max="180" step="2" value="96" oninput="document.getElementById('rtpVal').textContent=this.value+'%'" onchange="api('set_rtp', {value: parseInt(this.value)})">
+        <div class="grid-2" style="margin-top:8px;">
+          <button class="btn red" onclick="setRtpPreset(35)">😈 Casa (35%)</button>
+          <button class="btn cyan" onclick="setRtpPreset(96)">🎰 Casino (96%)</button>
+          <button class="btn green" onclick="setRtpPreset(135)">🎉 Generoso (135%)</button>
+          <button class="btn gold" onclick="setRtpPreset(175)">💸 Lluvia (175%)</button>
+        </div>
+      </div>
+
+      <!-- Credits & Jackpot -->
+      <div class="card">
+        <div class="card-title"><span>💵 Créditos y Bote Jackpot</span></div>
+        <div class="grid-3" style="margin-bottom:8px;">
+          <button class="btn green" onclick="api('add_credits',{amount:100})">+100</button>
+          <button class="btn green" onclick="api('add_credits',{amount:500})">+500</button>
+          <button class="btn green" onclick="api('add_credits',{amount:2000})">+2,000</button>
+          <button class="btn red" onclick="api('add_credits',{amount:-100})">-100</button>
+          <button class="btn red" onclick="api('add_credits',{amount:-500})">-500</button>
+          <button class="btn cyan" onclick="api('set_credits',{amount:1000})">Fijar 1,000</button>
+        </div>
+        <div class="row">
+          <input id="exactCredits" type="number" min="0" placeholder="Saldo exacto (ej. 5000)">
+          <button class="btn gold" style="min-width:92px;" onclick="applyExactCredits()">Fijar $</button>
+        </div>
+        <div class="row">
+          <input id="exactJackpot" type="number" min="1000" placeholder="Bote Jackpot (ej. 50000)">
+          <button class="btn purple" style="min-width:92px;" onclick="applyJackpot()">Jackpot</button>
+        </div>
+      </div>
+
+      <!-- Console Controls & Banners -->
+      <div class="card">
+        <div class="card-title"><span>🕹️ Control de la Consola R36 Ultra</span></div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info">🔒 Bloquear botones físicos</div>
+            <div class="toggle-sub">Solo tú puedes girar desde el teléfono</div>
+          </div>
+          <label class="switch">
+            <input id="lockToggle" type="checkbox" onchange="api('set_lock_buttons',{locked:this.checked})">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info">📱 Mostrar pantalla QR en consola</div>
+            <div class="toggle-sub">Ocultar para jugar sin que vean la URL</div>
+          </div>
+          <label class="switch">
+            <input id="qrToggle" type="checkbox" onchange="api('toggle_qr')">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">📢 Enviar mensaje a la pantalla de la R36 Ultra:</div>
+          <div class="row">
+            <input id="bannerText" type="text" maxlength="44" placeholder="Ej. ¡FELIZ CUMPLEAÑOS!">
+            <button class="btn gold" style="min-width:86px;" onclick="sendBanner()">Enviar</button>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <button class="btn" onclick="quickBanner('¡TURNO DEL INVITADO VIP!')">🌟 Turno VIP</button>
+            <button class="btn" onclick="quickBanner('¡ÚLTIMO GIRO DE LA SUERTE!')">🔥 Último Giro</button>
+          </div>
+          <button class="btn purple full" style="margin-top:8px;" onclick="api('celebrate',{title:'¡FELICIDADES!',sub:'LLUVIA DE MONEDAS'})">🎉 Disparar Lluvia de Monedas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: HISTORIAL Y AJUSTES -->
+  <div id="tab-stats" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><span>📊 Estadísticas de Sesión</span></div>
+      <div class="grid-2">
+        <div class="hud-box"><div class="hud-lbl">Giros Totales</div><div id="stSpins" class="hud-val">0</div></div>
+        <div class="hud-box"><div class="hud-lbl">RTP Real</div><div id="stRtp" class="hud-val val-green">0%</div></div>
+        <div class="hud-box"><div class="hud-lbl">Apostado</div><div id="stWager" class="hud-val val-cyan">$0</div></div>
+        <div class="hud-box"><div class="hud-lbl">Pagado</div><div id="stPaid" class="hud-val val-gold">$0</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📜 Últimos Giros</span></div>
+      <div id="historyList" style="color:var(--muted);font-size:12px;">Aún no hay giros registrados.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>⚙️ Seguridad y Reinicio</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">PIN del Panel Maestro (déjalo vacío para desactivar):</div>
+      <div class="row" style="margin-bottom:12px;">
+        <input id="newPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (ej. 1234)">
+        <button class="btn cyan" style="min-width:105px;" onclick="savePin()">Guardar PIN</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+        Red actual: <strong id="netInfoText" style="color:var(--text);">—</strong>
+      </div>
+      <button class="btn red full" onclick="confirmReset()">🗑️ Reiniciar Máquina (Saldo a $1,000)</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom Navigation -->
+<div class="tabbar">
+  <button class="tab-btn active" data-tab="play" onclick="switchTab('play', this)">
+    <span class="t-ic">🎮</span><span>Mando</span>
+  </button>
+  <button class="tab-btn" data-tab="master" onclick="switchTab('master', this)">
+    <span class="t-ic">🎩</span><span>Maestro</span>
+  </button>
+  <button class="tab-btn" data-tab="stats" onclick="switchTab('stats', this)">
+    <span class="t-ic">📊</span><span>Historial</span>
+  </button>
+</div>
+
+<script>
+const SYM_INFO = {
+  "777":       { ic: "7️⃣", nm: "777" },
+  "WILD":      { ic: "⭐", nm: "WILD" },
+  "SCATTER":   { ic: "💚", nm: "BONUS" },
+  "DIAMOND":   { ic: "💎", nm: "DIAM" },
+  "CROWN":     { ic: "👑", nm: "CORONA" },
+  "BELL":      { ic: "🔔", nm: "CAMP" },
+  "BAR":       { ic: "🟨", nm: "BAR" },
+  "HORSESHOE": { ic: "🧲", nm: "HERR" },
+  "CLOVER":    { ic: "🍀", nm: "TRÉBOL" },
+  "CHERRY":    { ic: "🍒", nm: "CEREZA" },
+};
+
+const OUTCOME_NAMES = {
+  loss: "❌ Perder",
+  near_miss: "😱 Casi-Jackpot",
+  small_win: "✨ Chico",
+  big_win: "💰 Big Win",
+  mega_win: "🔥 Mega Win",
+  jackpot: "👑 JACKPOT",
+  free_spins: "🎁 Gratis",
+};
+
+let state = null;
+let savedPin = localStorage.getItem("r36_master_pin") || "";
+let masterUnlocked = false;
+let replaceNextMode = false;
+let toastTimer = null;
+
+function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+function haptic(ms = 25) {
+  if (navigator.vibrate) { try { navigator.vibrate(ms); } catch(e) {} }
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  btn.classList.add("active");
+  updatePinGate();
+}
+
+function updatePinGate() {
+  if (!state) return;
+  const need = state.pin_enabled && !masterUnlocked;
+  document.getElementById("pinGate").style.display = need ? "block" : "none";
+  document.getElementById("masterContent").style.display = need ? "none" : "block";
+}
+
+async function api(action, extra = {}) {
+  haptic(18);
+  const payload = Object.assign({ action, pin: savedPin }, extra);
+  try {
+    const res = await fetch("/api/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Master-Pin": savedPin },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      if (data.need_pin) {
+        masterUnlocked = false;
+        updatePinGate();
+        showToast("🔐 Ingresa el PIN Maestro");
+      } else {
+        showToast("⚠️ " + (data.error || "Error"));
+      }
+      return data;
+    }
+    if (data.state) applyState(data.state);
+    return data;
+  } catch (e) {
+    showToast("❌ Sin conexión con R36 Ultra");
+    return null;
+  }
+}
+
+async function unlockMaster() {
+  const val = document.getElementById("pinInput").value.trim();
+  savedPin = val;
+  const res = await api("verify_pin", { pin: val });
+  if (res && res.ok) {
+    localStorage.setItem("r36_master_pin", val);
+    masterUnlocked = true;
+    document.getElementById("pinInput").value = "";
+    updatePinGate();
+    showToast("✅ Panel Maestro desbloqueado");
+  } else {
+    showToast("❌ PIN incorrecto");
+  }
+}
+
+function doSpin() {
+  haptic(40);
+  api("spin");
+}
+
+function toggleMute() {
+  if (!state) return;
+  api("set_audio", { muted: !state.muted });
+}
+
+function setVolume(v) {
+  document.getElementById("volLabel").textContent = v + "%";
+  api("set_audio", { volume: parseInt(v) / 100, muted: parseInt(v) === 0 });
+}
+
+function toggleQueueMode() {
+  replaceNextMode = !replaceNextMode;
+  document.getElementById("queueModeBtn").textContent = replaceNextMode ? "Modo: Próximo" : "Modo: Cola";
+}
+
+function queueOutcome(mode) {
+  api("queue_outcome", { mode, replace: replaceNextMode }).then(r => {
+    if (r && r.ok) showToast("🎯 Programado: " + (OUTCOME_NAMES[mode] || mode));
+  });
+}
+
+function setRtpPreset(val) {
+  document.getElementById("rtpSlider").value = val;
+  document.getElementById("rtpVal").textContent = val + "%";
+  api("set_rtp", { value: val }).then(r => {
+    if (r && r.ok) showToast("🎚️ Suerte RTP al " + val + "%");
+  });
+}
+
+function applyExactCredits() {
+  const v = parseInt(document.getElementById("exactCredits").value);
+  if (isNaN(v) || v < 0) return showToast("Ingresa un monto válido");
+  api("set_credits", { amount: v }).then(r => {
+    if (r && r.ok) { document.getElementById("exactCredits").value = ""; showToast("💵 Saldo actualizado"); }
+  });
+}
+
+function applyJackpot() {
+  const v = parseInt(document.getElementById("exactJackpot").value);
+  if (isNaN(v) || v < 1000) return showToast("Mínimo 1,000");
+  api("set_jackpot", { amount: v }).then(r => {
+    if (r && r.ok) { document.getElementById("exactJackpot").value = ""; showToast("👑 Jackpot actualizado"); }
+  });
+}
+
+function sendBanner() {
+  const txt = document.getElementById("bannerText").value.trim();
+  if (!txt) return;
+  api("show_banner", { text: txt, duration: 12 }).then(r => {
+    if (r && r.ok) { document.getElementById("bannerText").value = ""; showToast("📢 Mensaje enviado a R36"); }
+  });
+}
+
+function quickBanner(txt) {
+  api("show_banner", { text: txt, duration: 10 }).then(r => {
+    if (r && r.ok) showToast("📢 Banner enviado");
+  });
+}
+
+function savePin() {
+  const np = document.getElementById("newPinInput").value.trim();
+  api("set_pin", { new_pin: np }).then(r => {
+    if (r && r.ok) {
+      savedPin = np;
+      localStorage.setItem("r36_master_pin", np);
+      masterUnlocked = true;
+      document.getElementById("newPinInput").value = "";
+      showToast(np ? "🔐 PIN guardado" : "🔓 PIN desactivado");
+    }
+  });
+}
+
+function confirmReset() {
+  if (confirm("¿Reiniciar saldo a $1,000, estadísticas y cola?")) {
+    api("reset_machine").then(r => { if (r && r.ok) showToast("🔄 Máquina reiniciada"); });
+  }
+}
+
+function applyState(s) {
+  state = s;
+
+  // HUD
+  document.getElementById("hudCredits").textContent = "$" + fmt(s.credits);
+  document.getElementById("hudJackpot").textContent = "$" + fmt(s.jackpot_pool);
+  document.getElementById("hudWin").textContent = "$" + fmt(s.last_win);
+
+  // Top buttons
+  const muteBtn = document.getElementById("btnMute");
+  muteBtn.textContent = s.muted ? "🔇" : "🔊";
+  muteBtn.classList.toggle("active", s.muted);
+  document.getElementById("btnQr").classList.toggle("active", !!s.show_qr_overlay);
+
+  // Badges
+  const bf = document.getElementById("badgeFree");
+  if (s.free_spins > 0) {
+    bf.style.display = "inline-block";
+    bf.textContent = `🎁 ${s.free_spins} Gratis (×${s.free_spin_mult})`;
+  } else {
+    bf.style.display = "none";
+  }
+  const bq = document.getElementById("badgeQueue");
+  if (s.forced_queue && s.forced_queue.length > 0) {
+    bq.style.display = "inline-block";
+    bq.textContent = `🎯 ${s.forced_queue.length} en cola`;
+  } else {
+    bq.style.display = "none";
+  }
+
+  // Live 5x3 grid mirror (row-major rendering from col-major grid)
+  const gridEl = document.getElementById("reelGrid");
+  let html = "";
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 5; c++) {
+      const sym = (s.grid && s.grid[c] && s.grid[c][r]) || "777";
+      const info = SYM_INFO[sym] || { ic: "🎰", nm: sym };
+      const cls = `reel-cell${r === 1 ? " mid-row" : ""}${s.is_spinning ? " spinning" : ""}`;
+      html += `<div class="${cls}"><div class="sym-ic">${info.ic}</div><div class="sym-nm">${info.nm}</div></div>`;
+    }
+  }
+  gridEl.innerHTML = html;
+
+  // Spin button
+  const spinBtn = document.getElementById("spinBtn");
+  if (s.is_spinning) {
+    spinBtn.textContent = "⏹ PARAR RÁPIDO";
+    spinBtn.classList.add("spinning");
+  } else if (s.free_spins > 0) {
+    spinBtn.textContent = `🎁 GIRO GRATIS (${s.free_spins})`;
+    spinBtn.classList.remove("spinning");
+  } else {
+    spinBtn.textContent = `🎰 GIRAR  ($${fmt(s.total_bet)})`;
+    spinBtn.classList.remove("spinning");
+  }
+
+  // Bet & Lines
+  document.getElementById("totalBetLabel").textContent = "Total: $" + fmt(s.total_bet);
+  document.getElementById("betPerLineVal").textContent = `$${s.bet_per_line} / línea`;
+  const linesRow = document.getElementById("linesRow");
+  linesRow.innerHTML = (s.line_steps || [1,5,10,15,20]).map(n =>
+    `<button class="btn ${s.active_lines === n ? "active" : ""}" style="padding:9px 2px;" onclick="api('set_lines',{value:${n}})">${n} L</button>`
+  ).join("");
+
+  const autoBtn = document.getElementById("autoBtn");
+  autoBtn.textContent = s.auto_spin ? "🔁 AUTO-SPIN: ON" : "🔁 AUTO-SPIN: OFF";
+  autoBtn.classList.toggle("green", !!s.auto_spin);
+
+  // Volume
+  const vPct = Math.round((s.volume || 0) * 100);
+  document.getElementById("volSlider").value = vPct;
+  document.getElementById("volLabel").textContent = s.muted ? "Silencio" : (vPct + "%");
+
+  // Master controls sync
+  document.getElementById("rtpSlider").value = s.rtp_target;
+  document.getElementById("rtpVal").textContent = s.rtp_target + "%";
+  document.getElementById("lockToggle").checked = !!s.buttons_locked;
+  document.getElementById("qrToggle").checked = !!s.show_qr_overlay;
+
+  // Queue display
+  const qBox = document.getElementById("queueBox");
+  const qList = document.getElementById("queueList");
+  if (s.forced_queue && s.forced_queue.length > 0) {
+    qBox.style.display = "block";
+    qList.innerHTML = s.forced_queue.map((m, idx) =>
+      `<span class="q-chip">${idx + 1}. ${OUTCOME_NAMES[m] || m} <button onclick="api('remove_queue_item',{index:${idx}})">×</button></span>`
+    ).join("");
+  } else {
+    qBox.style.display = "none";
+  }
+
+  // Stats & History
+  if (s.stats) {
+    document.getElementById("stSpins").textContent = fmt(s.stats.total_spins);
+    document.getElementById("stRtp").textContent = s.stats.real_rtp + "%";
+    document.getElementById("stWager").textContent = "$" + fmt(s.stats.total_wagered);
+    document.getElementById("stPaid").textContent = "$" + fmt(s.stats.total_paid);
+  }
+  const hEl = document.getElementById("historyList");
+  if (s.history && s.history.length > 0) {
+    hEl.innerHTML = s.history.map(h => {
+      const tags = [
+        h.forced ? `<span class="tag tag-forced">${OUTCOME_NAMES[h.forced] || h.forced}</span>` : "",
+        h.free ? `<span class="tag tag-free">GRATIS</span>` : "",
+        `<span class="tag tag-src">${h.source === "phone" ? "📱" : (h.source === "auto" ? "🔁" : "🎮")}</span>`,
+      ].join("");
+      const winHtml = h.win > 0
+        ? `<span class="hist-win">+$${fmt(h.win)}</span>`
+        : `<span class="hist-loss">$0</span>`;
+      return `<div class="hist-item"><div><strong>#${h.id}</strong> ${h.ts} · Apuesta $${fmt(h.bet)}${tags}</div><div>${winHtml}</div></div>`;
+    }).join("");
+  } else {
+    hEl.innerHTML = "Aún no hay giros registrados.";
+  }
+
+  if (s.network) {
+    document.getElementById("netInfoText").textContent =
+      `${s.network.mode === "hotspot" ? "Hotspot " + s.network.ssid : "Wi-Fi"} (${s.network.url})`;
+  }
+
+  if (!s.pin_enabled) masterUnlocked = true;
+  updatePinGate();
+}
+
+// Live SSE connection with automatic reconnect
+function connectSSE() {
+  const dot = document.getElementById("connDot");
+  const txt = document.getElementById("connText");
+  const es = new EventSource("/api/events");
+  es.onopen = () => {
+    dot.classList.add("ok");
+    txt.textContent = "Conectado a R36 Ultra";
+  };
+  es.onmessage = (ev) => {
+    try {
+      const data = JSON.parse(ev.data);
+      dot.classList.add("ok");
+      txt.textContent = "Conectado a R36 Ultra";
+      applyState(data);
+    } catch (e) {}
+  };
+  es.onerror = () => {
+    dot.classList.remove("ok");
+    txt.textContent = "Reconectando...";
+    es.close();
+    setTimeout(connectSSE, 2000);
+  };
+}
+
+// Initial state + check saved PIN
+fetch("/api/state").then(r => r.json()).then(async s => {
+  applyState(s);
+  if (s.pin_enabled && savedPin) {
+    const res = await fetch("/api/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "verify_pin", pin: savedPin }),
+    }).then(r => r.json());
+    if (res && res.ok) { masterUnlocked = true; updatePinGate(); }
+  }
+}).catch(() => {});
+connectSSE();
+</script>
+</body>
+</html>
